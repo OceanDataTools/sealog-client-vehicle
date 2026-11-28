@@ -17,7 +17,16 @@ import {
   renderTextField
 } from './form_elements'
 import { Alert, Button, Form, Modal } from 'react-bootstrap'
-import { authorizationHeader, create_event_aux_data, get_cruises_at, get_sequence_current, get_sequence_next, IMAGE_ROUTE } from '../api'
+import {
+  authorizationHeader,
+  create_event_aux_data,
+  get_cruises_at,
+  get_lowerings_at,
+  get_sequence_current,
+  get_sequence_next,
+  IMAGE_ROUTE
+} from '../api'
+import { _cruise_, _lowering_ } from '../vocab'
 import { API_ROOT_URL } from '../client_settings'
 import { DATE_PLACEHOLDERS, dateValues, fillPlaceholders, placeholders } from '../sequences'
 import { splitValues } from '../vocabularies'
@@ -46,7 +55,7 @@ const describeConditions = (option) =>
     .map((condition) => `${condition.event_option_name}: ${condition.event_option_values.join(' or ')}`)
     .join(' and ')
 
-// A text option whose default holds placeholders ({seq:name}, {cruise_id}, {yyyy}...)
+// A text option whose default holds placeholders ({seq:name}, {cruise_id}, {lowering_id}, {yyyy}...)
 const hasPlaceholders = (option) => option.event_option_type === 'text' && placeholders(option.event_option_default_value).length > 0
 
 // The texts of an option that can hold placeholders: a text option's
@@ -68,11 +77,15 @@ const describePlaceholders = (text) => {
   const found = placeholders(text)
   const parts = [
     ...found.filter((placeholder) => placeholder.startsWith('seq:')).map((placeholder) => `the ${placeholder.slice(4)} ID`),
-    ...(found.includes('cruise_id') ? ['the cruise ID'] : []),
+    ...(found.includes('cruise_id') ? [`the ${_cruise_} ID`] : []),
+    ...(found.includes('lowering_id') ? [`the ${_lowering_} ID`] : []),
     ...(found.some((placeholder) => DATE_PLACEHOLDERS.includes(placeholder)) ? ["the event's date"] : [])
   ]
   return parts.join(' and ')
 }
+
+// How a missing cruise or lowering placeholder is named in notes
+const scopeIdNames = { cruise_id: `${_cruise_} ID`, lowering_id: `${_lowering_} ID` }
 
 // An ID with the preview's prefix, suffix and zero padding
 const idWithNumber = (n, hint) => {
@@ -248,6 +261,7 @@ class EventTemplateOptionsModal extends Component {
 
   // The values of text and static text placeholders looked up for ts: the
   // current IDs of sequences the template has no option on, and the cruise
+  // and lowering covering ts
   async fetchRefIds(ts) {
     const found = new Set(this.props.eventTemplate.event_options.flatMap(placeholderTexts).flatMap(placeholders))
 
@@ -259,7 +273,13 @@ class EventTemplateOptionsModal extends Component {
           refIds[placeholder] =
             cruises && cruises.length
               ? { id: cruises[0].cruise_id }
-              : { error: cruises ? 'no cruise covers this time' : 'the cruise could not be looked up' }
+              : { error: cruises ? `no ${_cruise_} covers this time` : `the ${_cruise_} could not be looked up` }
+        } else if (placeholder === 'lowering_id') {
+          const lowerings = await get_lowerings_at(ts)
+          refIds[placeholder] =
+            lowerings && lowerings.length
+              ? { id: lowerings[0].lowering_id }
+              : { error: lowerings ? `no ${_lowering_} covers this time` : `the ${_lowering_} could not be looked up` }
         } else if (placeholder.startsWith('seq:') && this.ownSequenceIndex(placeholder.slice(4)) === -1) {
           const response = await get_sequence_current(placeholder.slice(4), ts)
           refIds[placeholder] = response.data || { error: response.error }
@@ -635,7 +655,7 @@ class EventTemplateOptionsModal extends Component {
         const { value, missing } = this.resolveText(option.event_option_default_value)
         // A missing ID of the template's own sequence field is explained there
         const error = missing && this.state.refIds[missing] && this.state.refIds[missing].error
-        const missingName = missing === 'cruise_id' ? 'cruise ID' : missing && `${missing.slice(4)} ID`
+        const missingName = scopeIdNames[missing] || (missing && `${missing.slice(4)} ID`)
         return (
           <div key={`event_options.option_${index}`}>
             <Field
@@ -689,7 +709,7 @@ class EventTemplateOptionsModal extends Component {
         const { value, missing } = this.resolveText(raw)
         // A missing ID of the template's own sequence field is explained there
         const error = missing && this.state.refIds[missing] && this.state.refIds[missing].error
-        const missingName = missing === 'cruise_id' ? 'cruise ID' : missing && `${missing.slice(4)} ID`
+        const missingName = scopeIdNames[missing] || (missing && `${missing.slice(4)} ID`)
         return (
           <div key={`event_options.option_${index}`}>
             <Field

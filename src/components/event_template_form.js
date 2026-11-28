@@ -123,8 +123,8 @@ const optionSummary = (option, sequences) => {
 const hasErrors = (errors) => Boolean(errors) && (typeof errors === 'string' || Object.values(errors).some((value) => hasErrors(value)))
 
 // A text option's default value, or a static text option's value, which can
-// hold placeholders filled in for each event: a sequence's ID, the cruise
-// and the date (sealog-server lib/sequences.js). With brief, only unknown
+// hold placeholders filled in for each event: a sequence's ID, the cruise,
+// the lowering and the date (sealog-server lib/sequences.js). With brief, only unknown
 // sequences are noted.
 const renderTextDefaultField = (field) => {
   const { input, sequences, brief } = field
@@ -143,10 +143,10 @@ const renderTextDefaultField = (field) => {
           `No sequence named ${unknown.join(', ')}`
         ) : (
           <React.Fragment>
-            Can include <code>{`{seq:${example}}`}</code> (the sequence&apos;s current ID), <code>{'{cruise_id}'}</code> and the
-            event&apos;s date as <code>{'{yyyy}'}</code> <code>{'{yy}'}</code> <code>{'{mm}'}</code> <code>{'{dd}'}</code>{' '}
-            <code>{'{doy}'}</code> (UTC), with any text around them, e.g. <code>{'{cruise_id}_XBT_{yyyy}{mm}{dd}.edf'}</code> or{' '}
-            <code>{`{seq:${example}}.hex`}</code>
+            Can include <code>{`{seq:${example}}`}</code> (the sequence&apos;s current ID), <code>{'{cruise_id}'}</code>,{' '}
+            <code>{'{lowering_id}'}</code> and the event&apos;s date as <code>{'{yyyy}'}</code> <code>{'{yy}'}</code> <code>{'{mm}'}</code>{' '}
+            <code>{'{dd}'}</code> <code>{'{doy}'}</code> (UTC), with any text around them, e.g.{' '}
+            <code>{'{lowering_id}_{yyyy}{mm}{dd}.jpg'}</code> or <code>{`{seq:${example}}.hex`}</code>
           </React.Fragment>
         )}
       </Form.Text>

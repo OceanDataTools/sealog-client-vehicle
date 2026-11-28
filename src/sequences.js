@@ -25,9 +25,9 @@ export const sequenceExample = ({ format, start = 1 }) => {
 
 // A text option's default value can hold placeholders, with text around
 // them, filled in by the server on save: a sequence's ID ({seq:name}), the
-// cruise covering the event ({cruise_id}) and the event's date ({yyyy} {yy}
-// {mm} {dd} {doy}, UTC), e.g. {seq:ctd_cast}.hex
-const PLACEHOLDER_PATTERN = /\{(seq:[A-Za-z0-9_-]{1,64}|cruise_id|yyyy|yy|mm|dd|doy)\}/g
+// cruise or lowering covering the event ({cruise_id}, {lowering_id}) and the
+// event's date ({yyyy} {yy} {mm} {dd} {doy}, UTC), e.g. {seq:sample_id}.jpg
+const PLACEHOLDER_PATTERN = /\{(seq:[A-Za-z0-9_-]{1,64}|cruise_id|lowering_id|yyyy|yy|mm|dd|doy)\}/g
 
 export const DATE_PLACEHOLDERS = ['yyyy', 'yy', 'mm', 'dd', 'doy']
 
