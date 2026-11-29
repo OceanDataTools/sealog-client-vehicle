@@ -82,12 +82,14 @@ class EventTemplateList extends Component {
     const needs_modal =
       (e && e.shiftKey) ||
       event_template.event_options.reduce((needs, option) => {
-        return option.event_option_type !== 'static text' ? true : needs
+        // The server fills in sequence IDs, so they need no input either
+        return !['static text', 'sequence'].includes(option.event_option_type) ? true : needs
       }, false)
 
     if (event_template.event_free_text_required || needs_modal) {
       const event = await this.props.createEvent({
-        event_value: event_template.event_value
+        event_value: event_template.event_value,
+        event_template_id: event_template.id
         // publish: false
       })
       this.props.showModal('eventOptions', {
@@ -108,7 +110,8 @@ class EventTemplateList extends Component {
       await this.props.createEvent({
         event_value: event_template.event_value,
         event_free_text: '',
-        event_options
+        event_options,
+        event_template_id: event_template.id
       })
     }
   }

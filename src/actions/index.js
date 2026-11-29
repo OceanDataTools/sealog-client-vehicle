@@ -79,6 +79,7 @@ import {
   TOGGLE_ASNAP,
   UNAUTH_USER,
   UPDATE_AUX_DATA_STATUS,
+  UPDATE_AUX_DATA_LOWERING_ACTIVE,
   UPDATE_CRUISE_ERROR,
   UPDATE_CRUISE_SUCCESS,
   UPDATE_EVENT,
@@ -235,17 +236,36 @@ export const clearAuxDataStatus = () => {
   }
 }
 
+export const updateAuxDataLoweringActive = (lowering_active) => {
+  return {
+    type: UPDATE_AUX_DATA_LOWERING_ACTIVE,
+    payload: lowering_active
+  }
+}
+
 export const showAuxDataToast = () => {
   return {
     type: SHOW_AUX_DATA_TOAST
   }
 }
 
-export const createEvent = ({ event_value, event_free_text = '', event_options = [], ts = null, publish = true }) => {
+// event_template_id: the template the event is logged from, so the server
+// fills in its sequence IDs, placeholders and vocabulary IDs by that template
+export const createEvent = ({ event_value, event_free_text = '', event_options, ts = null, publish = true, event_template_id = null }) => {
   return async (dispatch) => {
-    const fields = { event_value, event_free_text, event_options, ts, publish }
+    const fields = { event_value, event_free_text, event_options, ts, publish, event_template_id }
     if (!fields.ts) {
       delete fields.ts
+    }
+
+    if (!fields.event_template_id) {
+      delete fields.event_template_id
+    }
+
+    // Left out for an event whose options come later (the options dialog), so
+    // the server doesn't fill in sequence IDs for it yet
+    if (!fields.event_options) {
+      delete fields.event_options
     }
 
     const response = await createEventRequest(fields)
@@ -271,7 +291,7 @@ export const createEventTemplate = (formProps) => {
       dispatch(createEventTemplateSuccess('Event Template created'))
       return dispatch(fetchEventTemplates())
     }
-    return dispatch(createEventTemplateError(response.error.response.data.message))
+    return dispatch(createEventTemplateError(_eventErrorMessage(response.error)))
   }
 }
 
@@ -616,6 +636,24 @@ export const gotoProfile = () => {
   }
 }
 
+export const gotoSequences = () => {
+  return (dispatch) => {
+    return dispatch(push(`/sequences`))
+  }
+}
+
+export const gotoVocabularies = () => {
+  return (dispatch) => {
+    return dispatch(push(`/vocabularies`))
+  }
+}
+
+export const gotoVocabulary = (code) => {
+  return (dispatch) => {
+    return dispatch(push(`/vocabularies/${code}`))
+  }
+}
+
 export const gotoTasks = () => {
   return (dispatch) => {
     return dispatch(push(`/tasks`))
@@ -915,7 +953,10 @@ export const updateEvent = (formProps) => {
     if (response.success) {
       return dispatch({ type: UPDATE_EVENT, payload: formProps })
     }
-    dispatch(updateEventError(_eventErrorMessage(response.error)))
+    const message = _eventErrorMessage(response.error)
+    dispatch(updateEventError(message))
+    // For callers that show the error themselves
+    return { error: message }
   }
 }
 
@@ -941,7 +982,7 @@ export const updateEventTemplate = (formProps) => {
       dispatch(fetchEventTemplates())
       return dispatch(updateEventTemplateSuccess('Event template updated'))
     }
-    return dispatch(updateEventTemplateError(response.error.response.data.message))
+    return dispatch(updateEventTemplateError(_eventErrorMessage(response.error)))
   }
 }
 
