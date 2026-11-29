@@ -7,8 +7,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Map, TileLayer, WMSTileLayer, Marker, Polyline, Popup, LayersControl, ScaleControl, CircleMarker } from 'react-leaflet'
 import L from 'leaflet'
 import Highcharts from 'highcharts'
-import HighchartsExporting from 'highcharts/modules/exporting'
-import HighchartsNoDataToDisplay from 'highcharts/modules/no-data-to-display'
+// Highcharts 12+ modules add themselves to Highcharts when imported
+import 'highcharts/modules/exporting'
+import 'highcharts/modules/no-data-to-display'
 import HighchartsReact from 'highcharts-react-official'
 import moment from 'moment'
 import { Button, Row, Col, Modal, OverlayTrigger, Tooltip } from 'react-bootstrap'
@@ -24,9 +25,6 @@ import * as mapDispatchToProps from '../actions'
 // Set custom theme
 Highcharts.theme = highchartsTheme
 Highcharts.setOptions(Highcharts.theme)
-
-HighchartsExporting(Highcharts)
-HighchartsNoDataToDisplay(Highcharts)
 
 const { BaseLayer } = LayersControl
 
