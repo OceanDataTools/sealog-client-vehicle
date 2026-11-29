@@ -232,6 +232,24 @@ export const get_cruise_by_lowering = async (id) => {
     })
 }
 
+// The cruises covering ts: [] when there are none, null when the lookup fails
+// (get_cruises returns [] for both)
+export const get_cruises_at = async (ts) => {
+  return await axios
+    .get(`${API_ROOT_URL}/api/v1/cruises?${_buildQueryString({ startTS: ts, stopTS: ts })}`, authorizationHeader())
+    .then((response) => {
+      return response.data
+    })
+    .catch((error) => {
+      if (error.response && error.response.status === 404) {
+        return []
+      }
+
+      _errorNot404(error)
+      return null
+    })
+}
+
 export const update_cruise = async (payload, id) => {
   return await axios
     .patch(`${API_ROOT_URL}/api/v1/cruises/${id}`, payload, authorizationHeader())
@@ -636,6 +654,24 @@ export const get_lowerings_by_cruise = async (id) => {
     .catch((error) => {
       _errorNot404(error)
       return []
+    })
+}
+
+// The lowerings covering ts: [] when there are none, null when the lookup
+// fails (get_lowerings returns [] for both)
+export const get_lowerings_at = async (ts) => {
+  return await axios
+    .get(`${API_ROOT_URL}/api/v1/lowerings?${_buildQueryString({ startTS: ts, stopTS: ts })}`, authorizationHeader())
+    .then((response) => {
+      return response.data
+    })
+    .catch((error) => {
+      if (error.response && error.response.status === 404) {
+        return []
+      }
+
+      _errorNot404(error)
+      return null
     })
 }
 
