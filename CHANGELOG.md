@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.0] - 2026-11-29
+
+Brings the vehicle client in line with sealog-client-vessel 2.6.0 (#137). Requires sealog-server 2.6.0 or later: events logged from templates send `event_template_id`, which an earlier server rejects. The version jumps from 2.4.18 to match the vessel client and the server it needs.
+
+### Added
+- **Vocabularies pages** (System Management → Vocabularies) — list the server's cached NVS, imported, URL-sourced and local vocabularies; refresh, export, import, add from a URL (admins) or create local vocabularies. The terms page chooses which terms this install shows, and edits a local vocabulary's terms. Deleting a vocabulary or term that events still record reports the terms kept, marked deprecated (#128)
+- **Vocabulary-backed template options** — dropdown, radio buttons, checkboxes and static text options can take their values from a vocabulary, using all its shown terms or a ticked list, with a term picker, flags for deprecated or hidden terms ("Switch to" a replacement) and a values preview. Vocabulary term IDs are shown next to those values on events. Labels containing `,` or `;` work as checkbox defaults and values (#129)
+- **ID sequences page** (System Management → Sequences, admins) — create, edit, delete, import and export sequences with a live example ID. Counters are shown per scope: the lowering or cruise in progress, where the next number can be set, with past lowerings and cruises as read-only history (#131)
+- **Sequence options** — a `sequence` option type in the template editor, with "Take a new ID when" conditions and "Use sequence … when …" entries. The options dialog pre-fills the next or current ID, asks before a typed ID that skips numbers, keeps the dialog open on a duplicate, and logs templates with only static text and sequence options in one click (#132)
+- **Placeholders in text and static text** — `{seq:name}`, `{cruise_id}`, `{lowering_id}` and the event's UTC date (`{yyyy}` `{yy}` `{mm}` `{dd}` `{doy}`), e.g. `{lowering_id}_{seq:sample_id}.jpg`. The options dialog shows them filled in for the event's time, lowering and cruise, following the Custom Time, and notes when there's nothing to fill in. Untouched fields are sent as the template's default so the server fills in the saved event's ID (#133)
+- **Static text picked by condition** — a static text option can list values or vocabulary terms to show when conditions on other options are met (#134)
+- **Template ID sent with events** — logging from a template sends its ID, so the server fills in IDs, placeholders and vocabulary IDs by that template (#135)
+
+### Changed
+- **Template editor** — visibility conditions pick the other option from a dropdown and its values as checkboxes (renames followed, stale values flagged, circular conditions warned about); options collapse to a one-line summary; Button Color shows "Default (\<color\>)" until one is chosen; the template import log names each rejected template (#130)
+- **Footer Aux Data** reads `Disabled` when no lowering is active (#117)
+- **Highcharts 13** for the lowering Milestones and stats charts (#141)
+
+### Fixed
+- **Event history missed updates to its oldest event**, e.g. the first event's options sent after it was created (#136)
+- **Event filter couldn't be reset** after a search with no results (#119)
+- **Template editor** — no crash while the form re-initializes, edits kept after a rejected save, validation not re-run on every render, and "Unable to reach server" shown when a save gets no response (#130)
+- Dependencies updated for Dependabot alerts (#141)
+
 ## [2.4.18] - 2026-10-05
 
 ### Added
