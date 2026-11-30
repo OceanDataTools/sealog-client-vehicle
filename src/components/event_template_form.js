@@ -14,7 +14,8 @@ import {
   renderSelectField,
   renderSwitch,
   renderTextField,
-  renderTextArea
+  renderTextArea,
+  revalidateForm
 } from './form_elements'
 import VocabularyOptionField, { clearVocabularyCache, VOCABULARY_OPTION_TYPES } from './vocabulary_option_field'
 import VisibilityValuesField, { asList } from './visibility_values_field'
@@ -180,6 +181,7 @@ class EventTemplateForm extends Component {
 
   componentDidMount() {
     this.fetchSequences()
+    revalidateForm(this.props, validate)
     connectWSClient(this.client, {
       '/ws/status/updateVocabularies': () => this.setState((state) => ({ vocabularyRevision: state.vocabularyRevision + 1 })),
       '/ws/status/updateSequences': () => this.fetchSequences()
@@ -194,9 +196,10 @@ class EventTemplateForm extends Component {
   }
 
   componentDidUpdate(prevProps) {
-    // Another template: start with its options collapsed
+    // Another template: start with its options collapsed, and validate it
     if (prevProps.event_template.id !== this.props.event_template.id) {
       this.setState({ openOptions: new Set() })
+      revalidateForm(this.props, validate)
     }
   }
 

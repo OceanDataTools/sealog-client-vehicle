@@ -3,7 +3,15 @@ import { compose } from 'redux'
 import { connect } from 'react-redux'
 import { reduxForm, Field, change } from 'redux-form'
 import { Button, Card, Form, Row } from 'react-bootstrap'
-import { renderAlert, renderDateTimePicker, renderMessage, renderTextField, renderTextArea, dateFormat } from './form_elements'
+import {
+  renderAlert,
+  renderDateTimePicker,
+  renderMessage,
+  renderTextField,
+  renderTextArea,
+  dateFormat,
+  revalidateForm
+} from './form_elements'
 import moment from 'moment'
 import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -34,6 +42,12 @@ class LoweringForm extends Component {
 
       this.props.dispatch(change('editLowering', 'start_ts', init_start_ts))
       this.props.dispatch(change('editLowering', 'stop_ts', init_stop_ts))
+    }
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.lowering.id !== this.props.lowering.id) {
+      revalidateForm(this.props, validate, warn)
     }
   }
 
