@@ -3,7 +3,7 @@ import { compose } from 'redux'
 import { connect } from 'react-redux'
 import { reduxForm, Field, change } from 'redux-form'
 import { Button, Card, Form, Row } from 'react-bootstrap'
-import { renderAlert, renderDatePicker, renderMessage, renderTextField, renderTextArea, dateFormat } from './form_elements'
+import { renderAlert, renderDatePicker, renderMessage, renderTextField, renderTextArea, dateFormat, revalidateForm } from './form_elements'
 import moment from 'moment'
 import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -28,6 +28,12 @@ class CruiseForm extends Component {
       const init_start_ts = moment.utc().set('hour', 0).set('minute', 0).set('second', 0).set('millisecond', 0)
 
       this.props.dispatch(change('editCruise', 'start_ts', init_start_ts))
+    }
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.cruise.id !== this.props.cruise.id) {
+      revalidateForm(this.props, validate, warn)
     }
   }
 

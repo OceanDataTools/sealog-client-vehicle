@@ -4,11 +4,21 @@ import { connect } from 'react-redux'
 import { reduxForm, Field } from 'redux-form'
 import { Button, Card, Form, Row } from 'react-bootstrap'
 import PropTypes from 'prop-types'
-import { renderAlert, renderCheckboxGroup, renderMessage, renderSwitch, renderTextField } from './form_elements'
+import { renderAlert, renderCheckboxGroup, renderMessage, renderSwitch, renderTextField, revalidateForm } from './form_elements'
 import * as mapDispatchToProps from '../actions'
 import { standardUserRoleOptions, systemUserRoleOptions } from '../user_role_options'
 
 class UserForm extends Component {
+  componentDidMount() {
+    revalidateForm(this.props, validate)
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.user.id !== this.props.user.id) {
+      revalidateForm(this.props, validate)
+    }
+  }
+
   componentWillUnmount() {
     this.props.leaveUserForm()
   }

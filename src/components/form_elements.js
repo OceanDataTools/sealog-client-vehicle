@@ -2,9 +2,21 @@ import React from 'react'
 import { Alert, Col, Dropdown, Form, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import Datetime from 'react-datetime'
 import moment from 'moment'
+import { updateSyncErrors, updateSyncWarnings } from 'redux-form'
 
 export const dateFormat = 'YYYY-MM-DD'
 export const timeFormat = 'HH:mm:ss'
+
+// With enableReinitialize, redux-form skips sync validation when it loads
+// another record, leaving the previous record's errors and warnings (e.g. the
+// empty new form's "Required"). Run validate and warn on the loaded values.
+export const revalidateForm = (props, validate, warn) => {
+  const { dispatch, form, initialValues } = props
+  dispatch(updateSyncErrors(form, validate(initialValues, props)))
+  if (warn) {
+    dispatch(updateSyncWarnings(form, warn(initialValues, props)))
+  }
+}
 
 export const renderStaticTextField = ({ input, label, xs = 12, sm = 12, md = 12, lg = 12 }) => {
   const labelComponent = label ? <Form.Label htmlFor={input.name}>{label}</Form.Label> : null
