@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.0] - 2026-11-30
+
+Works with sealog-server 2.6.0 or later.
+
+### Added
+- **Duplicate cruise and lowering ID warnings**: the cruise and lowering forms warn "A cruise/lowering with this ID already exists" when the ID matches another record. It's only a warning, so saving still works (#144)
+
+### Fixed
+- The cruise, lowering, user and event template forms validate the record they load. Opening a record for editing no longer keeps the empty form's "Required" errors, and going back to a new form no longer counts the empty form as valid. A new user or template form also shows its required fields as missing from the start (#146)
+- The new-cruise form pre-fills today's start date again. It had been setting the field on the lowering form instead (#144)
+
 ## [2.6.0] - 2026-11-29
 
 Brings the vehicle client in line with sealog-client-vessel 2.6.0 (#137). Requires sealog-server 2.6.0 or later: events logged from templates send `event_template_id`, which an earlier server rejects. The version jumps from 2.4.18 to match the vessel client and the server it needs.

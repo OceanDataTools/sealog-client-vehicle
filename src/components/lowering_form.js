@@ -3,7 +3,15 @@ import { compose } from 'redux'
 import { connect } from 'react-redux'
 import { reduxForm, Field, change } from 'redux-form'
 import { Button, Card, Form, Row } from 'react-bootstrap'
-import { renderAlert, renderDateTimePicker, renderMessage, renderTextField, renderTextArea, dateFormat } from './form_elements'
+import {
+  renderAlert,
+  renderDateTimePicker,
+  renderMessage,
+  renderTextField,
+  renderTextArea,
+  dateFormat,
+  revalidateForm
+} from './form_elements'
 import moment from 'moment'
 import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -34,6 +42,12 @@ class LoweringForm extends Component {
 
       this.props.dispatch(change('editLowering', 'start_ts', init_start_ts))
       this.props.dispatch(change('editLowering', 'stop_ts', init_stop_ts))
+    }
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.lowering.id !== this.props.lowering.id) {
+      revalidateForm(this.props, validate, warn)
     }
   }
 
@@ -242,6 +256,7 @@ class LoweringForm extends Component {
 LoweringForm.propTypes = {
   createLowering: PropTypes.func.isRequired,
   lowering: PropTypes.object.isRequired,
+  lowerings: PropTypes.array,
   dispatch: PropTypes.func.isRequired,
   errorMessage: PropTypes.string.isRequired,
   handleFormSubmit: PropTypes.func.isRequired,
@@ -288,10 +303,15 @@ const validate = (formProps) => {
   return errors
 }
 
-const warn = (formProps) => {
+const warn = (formProps, props) => {
   const warnings = {}
 
-  if (formProps.lowering_id && LOWERING_ID_REGEX && !formProps.lowering_id.match(LOWERING_ID_REGEX)) {
+  if (
+    formProps.lowering_id &&
+    (props.lowerings || []).some((other) => other.lowering_id === formProps.lowering_id && other.id !== props.lowering.id)
+  ) {
+    warnings.lowering_id = `A ${_lowering_} with this ID already exists`
+  } else if (formProps.lowering_id && LOWERING_ID_REGEX && !formProps.lowering_id.match(LOWERING_ID_REGEX)) {
     warnings.lowering_id = 'Non-standard ID'
   }
 
@@ -309,6 +329,7 @@ const mapStateToProps = (state) => {
     message: state.lowering.lowering_message,
     initialValues,
     lowering: state.lowering.lowering,
+    lowerings: state.lowering.lowerings,
     roles: state.user.profile.roles
   }
 }
