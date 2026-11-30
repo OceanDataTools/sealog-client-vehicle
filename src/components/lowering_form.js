@@ -242,6 +242,7 @@ class LoweringForm extends Component {
 LoweringForm.propTypes = {
   createLowering: PropTypes.func.isRequired,
   lowering: PropTypes.object.isRequired,
+  lowerings: PropTypes.array,
   dispatch: PropTypes.func.isRequired,
   errorMessage: PropTypes.string.isRequired,
   handleFormSubmit: PropTypes.func.isRequired,
@@ -288,10 +289,15 @@ const validate = (formProps) => {
   return errors
 }
 
-const warn = (formProps) => {
+const warn = (formProps, props) => {
   const warnings = {}
 
-  if (formProps.lowering_id && LOWERING_ID_REGEX && !formProps.lowering_id.match(LOWERING_ID_REGEX)) {
+  if (
+    formProps.lowering_id &&
+    (props.lowerings || []).some((other) => other.lowering_id === formProps.lowering_id && other.id !== props.lowering.id)
+  ) {
+    warnings.lowering_id = `A ${_lowering_} with this ID already exists`
+  } else if (formProps.lowering_id && LOWERING_ID_REGEX && !formProps.lowering_id.match(LOWERING_ID_REGEX)) {
     warnings.lowering_id = 'Non-standard ID'
   }
 
@@ -309,6 +315,7 @@ const mapStateToProps = (state) => {
     message: state.lowering.lowering_message,
     initialValues,
     lowering: state.lowering.lowering,
+    lowerings: state.lowering.lowerings,
     roles: state.user.profile.roles
   }
 }
