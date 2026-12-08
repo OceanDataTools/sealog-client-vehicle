@@ -104,11 +104,15 @@ class TracklineMap extends Component {
         }
       })
 
-      if (trackline.eventIDs) {
-        tracklines[datasource] = trackline
-        this.setState({ tracklines, posDataSource: datasource })
-        break
+      // Use the first source with a valid position; otherwise try the next
+      if (!trackline.eventIDs.length) {
+        console.debug(`No valid positions found for ${datasource}`)
+        continue
       }
+
+      tracklines[datasource] = trackline
+      this.setState({ tracklines, posDataSource: datasource })
+      break
     }
 
     this.setState({ fetching: false })
