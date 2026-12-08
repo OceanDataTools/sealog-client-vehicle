@@ -1,7 +1,7 @@
 import React, { Component } from 'react'
 import { compose } from 'redux'
 import { connectModal } from 'redux-modal'
-import { reduxForm, Field } from 'redux-form'
+import { reduxForm, Field, updateSyncWarnings } from 'redux-form'
 import { FilePond, registerPlugin } from 'react-filepond'
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type'
 import { connect } from 'react-redux'
@@ -24,11 +24,12 @@ import {
   get_lowerings_at,
   get_sequence_current,
   get_sequence_next,
+  get_sequences,
   IMAGE_ROUTE
 } from '../api'
 import { _cruise_, _lowering_ } from '../vocab'
 import { API_ROOT_URL } from '../client_settings'
-import { DATE_PLACEHOLDERS, dateValues, fillPlaceholders, placeholders } from '../sequences'
+import { counterWidth, DATE_PLACEHOLDERS, dateValues, fillPlaceholders, matchesFormat, paddedLike, placeholders } from '../sequences'
 import { splitValues } from '../vocabularies'
 
 registerPlugin(FilePondPluginFileValidateType)
@@ -36,16 +37,22 @@ registerPlugin(FilePondPluginFileValidateType)
 const required = (value) => (!value ? 'Required' : undefined)
 const requiredArray = (value) => (!value || value.length === 0 ? 'Must select at least one option' : undefined)
 
-// The number of an ID typed in a sequence's format, read with the prefix and
-// suffix of the next ID's preview; null if it isn't in the format
-const typedNumber = (value, hint) => {
+// The counter digits of an ID typed in a sequence's format, read with the
+// prefix and suffix of the next ID's preview; null if it isn't in the format
+const typedDigits = (value, hint) => {
   const { prefix, suffix } = hint
   if (!value.startsWith(prefix) || !value.endsWith(suffix) || value.length <= prefix.length + suffix.length) {
     return null
   }
 
   const digits = value.slice(prefix.length, value.length - suffix.length)
-  return /^\d+$/.test(digits) ? Number(digits) : null
+  return /^\d+$/.test(digits) ? digits : null
+}
+
+// The number of an ID typed in a sequence's format; null if it isn't in the format
+const typedNumber = (value, hint) => {
+  const digits = typedDigits(value, hint)
+  return digits === null ? null : Number(digits)
 }
 
 // The values that make a sequence option take a new ID, e.g.
@@ -113,6 +120,8 @@ class EventTemplateOptionsModal extends Component {
       // the current IDs of sequences the template has no option on
       // ('seq:name') and the cruise ('cruise_id'): { id } or { error }
       refIds: {},
+      // The sequences' formats, by name, to check typed IDs against
+      formats: {},
       submitError: null
     }
 
@@ -125,15 +134,33 @@ class EventTemplateOptionsModal extends Component {
     // The same for text fields with placeholders (see prefillTextFields)
     this.prefilledText = {}
 
+    // The sequence fields' warn functions, by option index: kept, so
+    // redux-form doesn't take each render's as a new one
+    this.sequenceWarners = {}
+
     this.handleFormHide = this.handleFormHide.bind(this)
   }
 
   componentDidMount() {
     this.populateDefaultValues()
     this.fetchHints()
+    this.fetchFormats()
   }
 
-  componentDidUpdate(prevProps) {
+  async fetchFormats() {
+    const sequences = await get_sequences()
+    if (!this.finalized) {
+      this.setState({ formats: Object.fromEntries(sequences.map((sequence) => [sequence.name, sequence.format])) })
+    }
+  }
+
+  componentDidUpdate(prevProps, prevState) {
+    // redux-form re-runs warn only when values change: run it again when
+    // what the sequence fields are checked against does
+    if (prevState && (prevState.hints !== this.state.hints || prevState.formats !== this.state.formats)) {
+      this.updateSequenceWarnings()
+    }
+
     // The previews depend on the event's time (its cruise)
     const key = (ts) => (ts && moment(ts).isValid() ? moment(ts).toISOString() : '')
     // ...and, for options with conditions, on whether they take a new ID
@@ -395,6 +422,59 @@ class EventTemplateOptionsModal extends Component {
       }
       this.prefilled[index] = id
     })
+  }
+
+  // The warning for an ID typed in a sequence field that isn't in the
+  // sequence's format, like the cruise form's "Non-standard ID". A new ID
+  // is checked against the next ID's preview (its cruise and date too); a
+  // reused one only for the format's shape, as it can be from another day.
+  sequenceWarning(index, value) {
+    const hint = this.state.hints[index]
+    if (!value || !hint || !hint.sequence || value === hint.id) {
+      return undefined
+    }
+
+    const format = this.state.formats[hint.sequence]
+    let standard
+    if (hint.mode === 'next' && hint.prefix !== undefined && !hint.error) {
+      const digits = typedDigits(value, hint)
+      standard = digits !== null && (format === undefined || paddedLike(digits, counterWidth(format)))
+    } else if (format !== undefined) {
+      standard = matchesFormat(value, format)
+    } else {
+      return undefined
+    }
+
+    if (standard) {
+      return undefined
+    }
+
+    return hint.id ? `Non-standard ID (e.g. ${hint.id})` : 'Non-standard ID'
+  }
+
+  sequenceWarner(index) {
+    if (!this.sequenceWarners[index]) {
+      this.sequenceWarners[index] = (value) => this.sequenceWarning(index, value)
+    }
+
+    return this.sequenceWarners[index]
+  }
+
+  updateSequenceWarnings() {
+    const { eventTemplate, formValues } = this.props
+    if (!eventTemplate || this.finalized) {
+      return
+    }
+
+    const warnings = {}
+    eventTemplate.event_options.forEach((option, index) => {
+      const warning = option.event_option_type === 'sequence' && this.sequenceWarning(index, formValues && formValues[`option_${index}`])
+      if (warning) {
+        warnings[`option_${index}`] = warning
+      }
+    })
+
+    this.props.dispatch(updateSyncWarnings(this.props.form, Object.keys(warnings).length ? { event_options: warnings } : {}))
   }
 
   // A typed sequence ID that skips numbers, not yet confirmed: { index, value, skipped }
@@ -738,6 +818,7 @@ class EventTemplateOptionsModal extends Component {
               component={renderTextField}
               label={option.event_option_name}
               placeholder={hint && hint.id ? hint.id : ''}
+              warn={this.sequenceWarner(index)}
               className='pb-0'
             />
             <Form.Text className={`d-block pb-2 ${hint && hint.error ? 'text-danger' : 'text-muted'}`}>
@@ -838,8 +919,10 @@ class EventTemplateOptionsModal extends Component {
 
 EventTemplateOptionsModal.propTypes = {
   disabled: PropTypes.bool,
+  dispatch: PropTypes.func.isRequired,
   event: PropTypes.object,
   eventTemplate: PropTypes.object,
+  form: PropTypes.string.isRequired,
   formValues: PropTypes.object,
   initialize: PropTypes.func.isRequired,
   handleDeleteEvent: PropTypes.func,
