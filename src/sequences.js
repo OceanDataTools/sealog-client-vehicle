@@ -43,3 +43,36 @@ export const sequenceRefs = (text) =>
 
 // The text with each placeholder replaced by values[placeholder]
 export const fillPlaceholders = (text, values) => text.replace(PLACEHOLDER_PATTERN, (match, placeholder) => values[placeholder])
+
+// The counter's width in a format ({n:03} -> 3), 0 when it isn't padded
+export const counterWidth = (format) => {
+  const match = /\{n(?::(\d+))?\}/.exec(format || '')
+  return match && match[1] ? Number(match[1]) : 0
+}
+
+// Whether a counter's digits are padded as the format pads them: 007 for
+// {n:03}, and no extra zeros (C07 and C0007 aren't C007)
+export const paddedLike = (digits, width) => String(Number(digits)).padStart(width, '0') === digits
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const DATE_PATTERNS = { yyyy: '\\d{4}', yy: '\\d{2}', mm: '\\d{2}', dd: '\\d{2}', doy: '\\d{3}' }
+
+// Whether an ID has a format's shape: its fixed text, digits for its date
+// pieces, any text for its cruise (or lowering) ID and the counter padded
+// as the format pads it. The date and cruise aren't checked, so an ID
+// issued on another day or reused from earlier matches.
+export const matchesFormat = (id, format) => {
+  let pattern = ''
+  let last = 0
+  for (const match of format.matchAll(/\{([a-z_]+)(?::\d+)?\}/g)) {
+    const token = match[1]
+    pattern += escapeRegex(format.slice(last, match.index))
+    pattern += token === 'n' ? '(\\d+)' : DATE_PATTERNS[token] || '.+?'
+    last = match.index + match[0].length
+  }
+  pattern += escapeRegex(format.slice(last))
+
+  const found = new RegExp(`^${pattern}$`).exec(id)
+  return Boolean(found) && paddedLike(found[1], counterWidth(format))
+}
