@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import { fixupConfigRules, fixupPluginRules } from '@eslint/compat'
 import globals from 'globals'
 import react from 'eslint-plugin-react'
 import reactRedux from 'eslint-plugin-react-redux'
@@ -10,7 +11,9 @@ export default [
   },
   {
     settings: {
-      react: { version: 'detect' }
+      // Not 'detect': eslint-plugin-react's detection calls context.getFilename(),
+      // which ESLint 10 removed. Update this when React is upgraded.
+      react: { version: '17.0.2' }
     }
   },
   {
@@ -18,10 +21,13 @@ export default [
     files: ['**/*.js', '**/*.js.dist']
   },
   js.configs.recommended,
-  react.configs.flat.recommended,
+  // eslint-plugin-react and eslint-plugin-react-redux don't support ESLint 10
+  // yet: fixupConfigRules / fixupPluginRules restore the context methods
+  // they call (getFilename, getSourceCode...). See "overrides" in package.json.
+  ...fixupConfigRules(react.configs.flat.recommended),
   {
     // eslint-plugin-react-redux has no flat config: use its recommended rules
-    plugins: { 'react-redux': reactRedux },
+    plugins: { 'react-redux': fixupPluginRules(reactRedux) },
     rules: reactRedux.configs.recommended.rules
   },
   prettierRecommended,
