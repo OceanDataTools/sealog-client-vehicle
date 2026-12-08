@@ -49,12 +49,6 @@ const typedDigits = (value, hint) => {
   return /^\d+$/.test(digits) ? digits : null
 }
 
-// The number of an ID typed in a sequence's format; null if it isn't in the format
-const typedNumber = (value, hint) => {
-  const digits = typedDigits(value, hint)
-  return digits === null ? null : Number(digits)
-}
-
 // The values that make a sequence option take a new ID, e.g.
 // 'Process: deployment and Action: start'
 const describeConditions = (option) =>
@@ -112,10 +106,6 @@ class EventTemplateOptionsModal extends Component {
       // doesn't take a new one, the current ID ({ id, mode: 'current' }),
       // or { error, mode }
       hints: {},
-      // A typed sequence ID that skips ahead, waiting to be confirmed
-      jump: null,
-      // Typed sequence IDs confirmed to skip ahead, by option index
-      confirmed: {},
       // The values of text placeholders the dialog looks up, by placeholder:
       // the current IDs of sequences the template has no option on
       // ('seq:name') and the cruise ('cruise_id'): { id } or { error }
@@ -424,32 +414,35 @@ class EventTemplateOptionsModal extends Component {
     })
   }
 
-  // The warning for an ID typed in a sequence field that isn't in the
-  // sequence's format, like the cruise form's "Non-standard ID". A new ID
-  // is checked against the next ID's preview (its cruise and date too); a
-  // reused one only for the format's shape, as it can be from another day.
+  // The warning for an ID typed in a sequence field, like the cruise form's
+  // "Non-standard ID": one that isn't in the sequence's format, or a new ID
+  // that skips numbers. A new ID is checked against the next ID's preview
+  // (its cruise and date too); a reused one only for the format's shape, as
+  // it can be from another day, and it can't skip numbers.
   sequenceWarning(index, value) {
     const hint = this.state.hints[index]
     if (!value || !hint || !hint.sequence || value === hint.id) {
       return undefined
     }
 
+    const nonStandard = hint.id ? `Non-standard ID (e.g. ${hint.id})` : 'Non-standard ID'
     const format = this.state.formats[hint.sequence]
-    let standard
     if (hint.mode === 'next' && hint.prefix !== undefined && !hint.error) {
       const digits = typedDigits(value, hint)
-      standard = digits !== null && (format === undefined || paddedLike(digits, counterWidth(format)))
-    } else if (format !== undefined) {
-      standard = matchesFormat(value, format)
-    } else {
+      if (digits === null || (format !== undefined && !paddedLike(digits, counterWidth(format)))) {
+        return nonStandard
+      }
+
+      const n = Number(digits)
+      if (n > hint.n) {
+        const skipped = n - 1 === hint.n ? idWithNumber(hint.n, hint) : `${idWithNumber(hint.n, hint)} to ${idWithNumber(n - 1, hint)}`
+        return `Skips ${skipped}, which won't be assigned automatically`
+      }
+
       return undefined
     }
 
-    if (standard) {
-      return undefined
-    }
-
-    return hint.id ? `Non-standard ID (e.g. ${hint.id})` : 'Non-standard ID'
+    return format !== undefined && !matchesFormat(value, format) ? nonStandard : undefined
   }
 
   sequenceWarner(index) {
@@ -475,40 +468,6 @@ class EventTemplateOptionsModal extends Component {
     })
 
     this.props.dispatch(updateSyncWarnings(this.props.form, Object.keys(warnings).length ? { event_options: warnings } : {}))
-  }
-
-  // A typed sequence ID that skips numbers, not yet confirmed: { index, value, skipped }
-  async findJump(raw_event_options) {
-    const { eventTemplate } = this.props
-    const typed = eventTemplate.event_options
-      .map((option, index) => ({ option, index, value: raw_event_options[`option_${index}`] }))
-      .filter(({ option, value }) => option.event_option_type === 'sequence' && value)
-
-    if (!typed.length) {
-      return null
-    }
-
-    // Fresh previews: others may have logged since the dialog opened
-    const hints = await this.fetchHints()
-    for (const { index, value } of typed) {
-      const hint = hints[index]
-      // Only an ID taken new can skip numbers; reused ones are any earlier ID
-      const n = hint && !hint.error && hint.mode === 'next' ? typedNumber(value, hint) : null
-      if (n !== null && n > hint.n && this.state.confirmed[index] !== value) {
-        const skipped = n - 1 === hint.n ? idWithNumber(hint.n, hint) : `${idWithNumber(hint.n, hint)} to ${idWithNumber(n - 1, hint)}`
-        return { index, value, skipped }
-      }
-    }
-
-    return null
-  }
-
-  handleConfirmJump() {
-    const { index, value } = this.state.jump
-    this.setState(
-      (state) => ({ jump: null, confirmed: { ...state.confirmed, [index]: value } }),
-      () => this.props.handleSubmit(this.handleFormSubmit.bind(this))()
-    )
   }
 
   componentWillUnmount() {
@@ -582,11 +541,6 @@ class EventTemplateOptionsModal extends Component {
     })
 
     this.setState({ submitError: null })
-    const jump = await this.findJump(raw_event_options)
-    if (jump) {
-      this.setState({ jump })
-      return
-    }
 
     //Convert objects to arrays, leaving out empty fields
     const filled = Object.keys(raw_event_options)
@@ -819,6 +773,9 @@ class EventTemplateOptionsModal extends Component {
               label={option.event_option_name}
               placeholder={hint && hint.id ? hint.id : ''}
               warn={this.sequenceWarner(index)}
+              // Others may have logged since the previews loaded: refresh
+              // them, so the field's warning is checked against the latest
+              onBlur={() => this.fetchHints()}
               className='pb-0'
             />
             <Form.Text className={`d-block pb-2 ${hint && hint.error ? 'text-danger' : 'text-muted'}`}>
@@ -852,14 +809,6 @@ class EventTemplateOptionsModal extends Component {
 
             <Modal.Body>
               {this.renderEventOptions()}
-              {this.state.jump && (
-                <Alert variant='warning' className='py-2'>
-                  {this.state.jump.value} skips {this.state.jump.skipped}, which won&apos;t be assigned automatically.{' '}
-                  <Button size='sm' variant='outline-dark' onClick={() => this.handleConfirmJump()}>
-                    Use it anyway
-                  </Button>
-                </Alert>
-              )}
               {this.state.submitError && (
                 <Alert variant='danger' className='py-2'>
                   {this.state.submitError}
