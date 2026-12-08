@@ -12,8 +12,8 @@
     "start-devel": "concurrently \"npm run start\" \"npm run lint\"",
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "webpack --mode production --config-node-env production",
-    "lint": "eslint ./src --ext .js --ext .js.dist",
-    "lint-fix": "eslint ./src --ext .js --ext .js.dist --fix",
+    "lint": "eslint ./src",
+    "lint-fix": "eslint ./src --fix",
     "prepare": "husky"
   },
   "author": "Webb Pinner",
@@ -78,22 +78,23 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
-    "@babel/eslint-parser": "^7.29.7",
     "@babel/plugin-transform-class-properties": "^7.29.7",
     "@babel/plugin-transform-runtime": "^7.29.7",
     "@babel/preset-env": "^7.29.7",
     "@babel/preset-react": "^7.29.7",
+    "@eslint/js": "^9.39.5",
     "babel-loader": "^10.1.1",
     "concurrently": "^9.2.4",
     "copy-webpack-plugin": "^14.0.0",
     "css-loader": "^7.1.4",
     "dotenv": "^17.4.2",
     "dotenv-webpack": "^9.0.0",
-    "eslint": "^8.57.1",
+    "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.6",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-redux": "^4.2.2",
+    "globals": "^17.15.0",
     "html-webpack-plugin": "^5.6.7",
     "husky": "^9.1.7",
     "mini-css-extract-plugin": "^2.10.2",
@@ -103,6 +104,6 @@
     "style-loader": "^4.0.0",
     "webpack": "^5.108.4",
     "webpack-cli": "^7.2.1",
-    "webpack-dev-server": "^5.2.6"
+    "webpack-dev-server": "^6.2.1"
   }
 }
