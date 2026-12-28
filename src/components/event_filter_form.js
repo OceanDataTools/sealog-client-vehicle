@@ -5,7 +5,7 @@ import { connect } from 'react-redux'
 import { reduxForm, Field } from 'redux-form'
 import moment from 'moment'
 import { Button, Card, Form } from 'react-bootstrap'
-import { renderDateTimePicker, renderTextField } from './form_elements'
+import { isValidDate, renderDateTimePicker, renderTextField } from './form_elements'
 import * as mapDispatchToProps from '../actions'
 
 const timeFormat = 'HH:mm:ss'
@@ -131,8 +131,17 @@ EventFilterForm.propTypes = {
   valid: PropTypes.bool.isRequired
 }
 
-const validate = () => {
+const validate = (formProps) => {
   const errors = {}
+
+  if (formProps.startTS && !isValidDate(formProps.startTS)) {
+    errors.startTS = 'Invalid timestamp'
+  }
+
+  if (formProps.stopTS && !isValidDate(formProps.stopTS)) {
+    errors.stopTS = 'Invalid timestamp'
+  }
+
   return errors
 }
 

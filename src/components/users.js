@@ -12,7 +12,7 @@ import CustomPagination from './custom_pagination'
 import { USE_ACCESS_CONTROL } from '../client_settings'
 import { _Cruise_ } from '../vocab'
 import { create_user } from '../api'
-import { generateRandomCharacters } from '../utils'
+import { apiErrorData, generateRandomCharacters } from '../utils'
 import { resetURL } from '../actions/index'
 import * as mapDispatchToProps from '../actions'
 
@@ -167,12 +167,13 @@ class Users extends Component {
       return result
     }
 
-    if (response.error.response.data.statusCode == 400 && response.error.response.data.message == 'duplicate uesr ID') {
+    const error = apiErrorData(response.error)
+    if (error.statusCode == 400 && error.message == 'duplicate uesr ID') {
       result.skipped = true
       return result
     }
 
-    result.error = { ...response.error.response.data, id: id || 'unknown' }
+    result.error = { ...error, id: id || 'unknown' }
     return result
   }
   renderAddUserButton() {
