@@ -1,6 +1,6 @@
 import React, { Component } from 'react'
 import PropTypes from 'prop-types'
-import { getImageUrl, handleMissingImage } from '../utils'
+import { getImageUrl, handleMissingImage, imagePairs } from '../utils'
 import { Card, Col, Image } from 'react-bootstrap'
 
 class ImageryCard extends Component {
@@ -56,22 +56,20 @@ class ImageryCards extends Component {
   render() {
     let imageryCards = []
     this.props.image_data_sources.forEach((image_data_source) => {
-      for (let j = 0; j < image_data_source.data_array.length; j += 2) {
-        const source = image_data_source.data_array[j].data_value
-        const filepath = image_data_source.data_array[j + 1].data_value
+      imagePairs(image_data_source.data_array).forEach(({ source, filename }, index) => {
         imageryCards.push(
           <ImageryCard
             source={source}
-            filepath={getImageUrl(filepath)}
-            onClick={() => this.props.onClick(source, filepath)}
-            key={`${image_data_source.data_source}_${j}_col`}
+            filepath={getImageUrl(filename)}
+            onClick={() => this.props.onClick(source, filename)}
+            key={`${image_data_source.data_source}_${index}_col`}
             sm={this.props.sm}
             md={this.props.md}
             lg={this.props.lg}
             xl={this.props.xl}
           />
         )
-      }
+      })
     })
 
     return imageryCards

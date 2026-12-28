@@ -51,6 +51,23 @@ export const apiErrorMessage = (error) => {
   return (error && error.message) || 'Unknown error'
 }
 
+// The body of a failed API call, or just a message when the server never answered
+export const apiErrorData = (error) => {
+  return (error && error.response && error.response.data) || { message: 'Unable to reach server' }
+}
+
+// Images are stored as a source entry followed by a filename entry. Returns the
+// pairs that have a filename, as incomplete records can't be shown.
+export const imagePairs = (data_array) => {
+  const pairs = []
+  for (let i = 0; i + 1 < data_array.length; i += 2) {
+    if (data_array[i + 1].data_value) {
+      pairs.push({ source: data_array[i].data_value, filename: data_array[i + 1].data_value })
+    }
+  }
+  return pairs
+}
+
 // Connects a @hapi/nes Client and subscribes to the given channels.
 // subscriptions: { '/ws/channel': handlerFn, ... }
 // Retries with exponential backoff on failure.

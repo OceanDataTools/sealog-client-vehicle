@@ -9,6 +9,7 @@ import ImportFromFileModal from './import_from_file_modal'
 import EventTemplateOptionsModal from './event_template_options_modal'
 import CustomPagination from './custom_pagination'
 import { create_event_template, get_event_templates } from '../api'
+import { apiErrorData } from '../utils'
 import * as mapDispatchToProps from '../actions'
 
 let fileDownload = require('js-file-download')
@@ -189,7 +190,7 @@ class EventTemplates extends Component {
     //   return result
     // }
 
-    result.error = { ...response.error.response.data, id: id || 'unknown', name: event_name }
+    result.error = { ...apiErrorData(response.error), id: id || 'unknown', name: event_name }
     return result
   }
 

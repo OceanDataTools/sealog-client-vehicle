@@ -8,6 +8,7 @@ import ImportFromFileModal from './import_from_file_modal'
 import DeleteModal from './delete_modal'
 import { create_event_aux_data, create_event } from '../api'
 
+import { apiErrorData } from '../utils'
 import * as mapDispatchToProps from '../actions'
 
 const importEventsDescription = (
@@ -59,12 +60,13 @@ class Tasks extends Component {
       return result
     }
 
-    if (response.error.response.data.statusCode == 400 && response.error.response.data.message == 'duplicate event ID') {
+    const error = apiErrorData(response.error)
+    if (error.statusCode == 400 && error.message == 'duplicate event ID') {
       result.skipped = true
       return result
     }
 
-    result.error = { ...response.error.response.data, id: id || 'unknown' }
+    result.error = { ...error, id: id || 'unknown' }
     return result
   }
 
@@ -87,7 +89,7 @@ class Tasks extends Component {
       return result
     }
 
-    result.error = { ...response.error.response.data, id: id || 'unknown' }
+    result.error = { ...apiErrorData(response.error), id: id || 'unknown' }
     return result
   }
 

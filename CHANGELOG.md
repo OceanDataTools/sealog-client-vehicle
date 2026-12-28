@@ -18,6 +18,9 @@ Release together with sealog-server 2.8.0, which fixes serious security problems
 ### Fixed
 - **Power Loggers** can log events without also being Event Loggers. Admin-only event templates are offered to them by servers that support the role
 - **Live updates** send the user's login when connecting, as sealog-server 2.8.0 requires. It was left out by mistake, and earlier servers didn't check
+- **Dates and times can be typed by hand.** The fields no longer rewrite the text on each keystroke, and a half-typed date can't be submitted (#165)
+- **Saving, logging in or importing while the server is unreachable** now shows an error (#166)
+- **Images without a filename** no longer blank the page. They are left out (#167)
 
 ## [2.7.0] - 2026-11-30
 
