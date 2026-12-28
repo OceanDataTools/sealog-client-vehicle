@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Power Loggers** can log events without also being Event Loggers. Admin-only event templates are offered to them by servers that support the role
+
 ## [2.7.0] - 2026-11-30
 
 Works with sealog-server 2.6.0 or later.
