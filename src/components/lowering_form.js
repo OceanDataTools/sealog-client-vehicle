@@ -4,6 +4,7 @@ import { connect } from 'react-redux'
 import { reduxForm, Field, change } from 'redux-form'
 import { Button, Card, Form, Row } from 'react-bootstrap'
 import {
+  isValidDate,
   renderAlert,
   renderDateTimePicker,
   renderMessage,
@@ -293,13 +294,13 @@ const validate = (formProps) => {
 
   if (formProps.start_ts === '') {
     errors.start_ts = 'Required'
-  } else if (!moment.utc(formProps.start_ts).isValid()) {
+  } else if (!isValidDate(formProps.start_ts)) {
     errors.start_ts = 'Invalid timestamp'
   }
 
   if (formProps.stop_ts === '') {
     errors.stop_ts = 'Required'
-  } else if (!moment.utc(formProps.stop_ts).isValid()) {
+  } else if (!isValidDate(formProps.stop_ts)) {
     errors.stop_ts = 'Invalid timestamp'
   }
 

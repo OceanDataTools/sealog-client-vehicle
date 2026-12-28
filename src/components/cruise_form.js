@@ -3,7 +3,16 @@ import { compose } from 'redux'
 import { connect } from 'react-redux'
 import { reduxForm, Field, change } from 'redux-form'
 import { Button, Card, Form, Row } from 'react-bootstrap'
-import { renderAlert, renderDatePicker, renderMessage, renderTextField, renderTextArea, dateFormat, revalidateForm } from './form_elements'
+import {
+  isValidDate,
+  renderAlert,
+  renderDatePicker,
+  renderMessage,
+  renderTextField,
+  renderTextArea,
+  dateFormat,
+  revalidateForm
+} from './form_elements'
 import moment from 'moment'
 import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -363,13 +372,13 @@ const validate = (formProps) => {
 
   if (formProps.start_ts === '') {
     errors.start_ts = 'Required'
-  } else if (!moment.utc(formProps.start_ts).isValid()) {
+  } else if (!isValidDate(formProps.start_ts)) {
     errors.start_ts = 'Invalid timestamp'
   }
 
   if (formProps.stop_ts === '') {
     errors.stop_ts = 'Required'
-  } else if (!moment.utc(formProps.stop_ts).isValid()) {
+  } else if (!isValidDate(formProps.stop_ts)) {
     errors.stop_ts = 'Invalid timestamp'
   }
 

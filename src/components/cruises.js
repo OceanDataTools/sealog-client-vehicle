@@ -15,6 +15,7 @@ import CustomPagination from './custom_pagination'
 import { USE_ACCESS_CONTROL } from '../client_settings'
 import { _Cruises_, _Cruise_, _cruise_ } from '../vocab'
 import { create_cruise } from '../api'
+import { apiErrorData } from '../utils'
 import * as mapDispatchToProps from '../actions'
 
 let fileDownload = require('js-file-download')
@@ -212,12 +213,13 @@ class Cruises extends Component {
       return result
     }
 
-    if (response.error.response.data.statusCode == 400 && response.error.response.data.message == 'duplicate event ID') {
+    const error = apiErrorData(response.error)
+    if (error.statusCode == 400 && error.message == 'duplicate event ID') {
       result.skipped = true
       return result
     }
 
-    result.error = { ...response.error.response.data, id: id || 'unknown' }
+    result.error = { ...error, id: id || 'unknown' }
     return result
   }
 
