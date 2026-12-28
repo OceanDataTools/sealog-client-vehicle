@@ -1028,7 +1028,7 @@ class EventTemplateForm extends Component {
         <React.Fragment>
           <Field name='system_template' component={renderSwitch} label='System template' {...SWITCH_COL} />
           {this.props.system_template ? (
-            <Field name='admin_only' component={renderSwitch} label='Only available to admins' {...SWITCH_COL} />
+            <Field name='admin_only' component={renderSwitch} label='Only available to admins and power loggers' {...SWITCH_COL} />
           ) : null}
         </React.Fragment>
       )
