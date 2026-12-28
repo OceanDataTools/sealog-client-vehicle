@@ -93,6 +93,15 @@ class CruiseForm extends Component {
 
     formProps.cruise_additional_meta.cruise_files = this.pond.getFiles().map((file) => file.serverId)
 
+    // Only admins can change these, and the server refuses an update that does. The metadata is
+    // sent whole, as older servers replace it with what they are sent
+    if (!this.props.roles.includes('admin')) {
+      delete formProps.cruise_id
+      delete formProps.start_ts
+      delete formProps.stop_ts
+      delete formProps.cruise_hidden
+    }
+
     if (formProps.id) {
       this.props.updateCruise(formProps)
     } else {
