@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Cruise managers editing a cruise or lowering** no longer send the fields only admins can change, such as the dates. The cruise form resets the stop time to the end of the day, which the server now refuses from cruise managers
+- **Milestones and stats** can be edited only by admins, so the lowering form shows the Milestones button only to them
+
 ## [2.7.0] - 2026-11-30
 
 Works with sealog-server 2.6.0 or later.

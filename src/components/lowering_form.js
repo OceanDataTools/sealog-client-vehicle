@@ -85,6 +85,15 @@ class LoweringForm extends Component {
 
     formProps.lowering_additional_meta.lowering_files = this.pond.getFiles().map((file) => file.serverId)
 
+    // Only admins can change these, and the server refuses an update that does. The metadata is
+    // sent whole, as older servers replace it with what they are sent
+    if (!this.props.roles.includes('admin')) {
+      delete formProps.lowering_id
+      delete formProps.start_ts
+      delete formProps.stop_ts
+      delete formProps.lowering_hidden
+    }
+
     if (formProps.id) {
       this.props.updateLowering(formProps)
     } else {
@@ -221,7 +230,7 @@ class LoweringForm extends Component {
               {renderAlert(this.props.errorMessage)}
               {renderMessage(this.props.message)}
               <div className='mt-4'>
-                {this.props.lowering.id ? (
+                {this.props.lowering.id && !not_admin ? (
                   <Button variant='outline-warning' size='sm' onClick={this.handleSetLoweringStatsModal}>
                     Milestones
                   </Button>
