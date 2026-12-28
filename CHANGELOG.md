@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Cruise managers editing a cruise or lowering** no longer send the fields only admins can change, such as the dates. The cruise form resets the stop time to the end of the day, which the server now refuses from cruise managers
 - **Milestones and stats** can be edited only by admins, so the lowering form shows the Milestones button only to them
+- Dependencies updated for security alerts: `axios` 1.23.0, `postcss-selector-parser` 7.2.1 and `semver`
 
 ### Fixed
 - **Power Loggers** can log events without also being Event Loggers. Admin-only event templates are offered to them by servers that support the role
