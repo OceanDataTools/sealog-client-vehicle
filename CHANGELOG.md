@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Power Loggers** can log events without also being Event Loggers. Admin-only event templates are offered to them by servers that support the role
+- **Live updates** send the user's login when connecting, as sealog-server 2.8.0 requires. It was left out by mistake, and earlier servers didn't check
 
 ## [2.7.0] - 2026-11-30
 

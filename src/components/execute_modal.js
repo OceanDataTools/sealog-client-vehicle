@@ -52,7 +52,7 @@ class ExecuteModal extends Component {
 
     try {
       await this.client.connect({
-        auth: authorizationHeader,
+        auth: authorizationHeader(),
         reconnect: false
       })
 
