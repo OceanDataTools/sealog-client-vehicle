@@ -18,3 +18,6 @@ export const standardUserRoleOptions = [
   { value: EVENT_WATCHER, label: 'Event Watcher', description: 'Abilty to view events.' },
   { value: POWER_LOGGER, label: 'Power Logger', description: 'Abiltiy to submit new events from admin_only event templates.' }
 ]
+
+// The roles cruise managers can give to and take from users, as enforced by the server
+export const managedRoles = [CRUISE_MANAGER, TEMPLATE_MANAGER, EVENT_LOGGER]
