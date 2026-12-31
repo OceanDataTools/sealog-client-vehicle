@@ -9,15 +9,20 @@ export default (ComposedComponent) => {
       super(props, context)
     }
 
+    returnToPage() {
+      const { state } = this.props.location
+      this.props.gotoAfterLogin(state && state.returnTo)
+    }
+
     componentDidMount() {
       if (this.props.authenticated) {
-        this.props.gotoHome()
+        this.returnToPage()
       }
     }
 
     componentDidUpdate() {
       if (this.props.authenticated) {
-        this.props.gotoHome()
+        this.returnToPage()
       }
     }
 
@@ -32,7 +37,8 @@ export default (ComposedComponent) => {
 
   Unauthentication.propTypes = {
     authenticated: PropTypes.bool.isRequired,
-    gotoHome: PropTypes.func.isRequired
+    gotoAfterLogin: PropTypes.func.isRequired,
+    location: PropTypes.object.isRequired
   }
 
   const mapStateToProps = (state) => {

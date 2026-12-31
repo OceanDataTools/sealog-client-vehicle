@@ -29,7 +29,8 @@ For installation instructions please refer to [INSTALL.md](./INSTALL.md)
 
 ### Post-Dive Review
 - **Replay View** — synchronized playback through all lowering events with full auxiliary data (navigation, CTD, imagery) and playback controls (play, fast-forward, reverse)
-- **Map View** — interactive Leaflet map showing the vehicle trackline with selectable tile layers and event overlays; events can be browsed and commented on directly from the map
+- **Track map** — part of the replay view: an interactive Leaflet map showing the vehicle trackline, with selectable tile layers and overlays, that follows the selected event; click the track to jump to the closest event
+- **Depth profile** — part of the replay view: the lowering's depth over time, marking the selected event; click it to jump to the closest event
 - **Gallery View** — paginated image gallery browsable by source (e.g. camera name); images attached via `eventFileAttachments` are grouped under an **Attached Images** tab
 
 ### Data Management

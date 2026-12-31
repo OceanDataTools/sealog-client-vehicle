@@ -12,14 +12,14 @@ export default (ComposedComponent) => {
     componentDidMount() {
       this.props.validateJWT()
       if (!this.props.authenticated) {
-        this.props.logout()
+        this.props.requireLogin()
       }
     }
 
     componentDidUpdate() {
       this.props.validateJWT()
       if (!this.props.authenticated) {
-        this.props.logout()
+        this.props.requireLogin()
       }
     }
 
@@ -34,8 +34,7 @@ export default (ComposedComponent) => {
 
   Authentication.propTypes = {
     authenticated: PropTypes.bool.isRequired,
-    gotoHome: PropTypes.func.isRequired,
-    logout: PropTypes.func.isRequired,
+    requireLogin: PropTypes.func.isRequired,
     validateJWT: PropTypes.func.isRequired
   }
 

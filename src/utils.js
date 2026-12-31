@@ -56,6 +56,8 @@ export const apiErrorData = (error) => {
   return (error && error.response && error.response.data) || { message: 'Unable to reach server' }
 }
 
+export const isDatabaseID = (id) => /^[0-9a-f]{24}$/i.test(id)
+
 // Images are stored as a source entry followed by a filename entry. Returns the
 // pairs that have a filename, as incomplete records can't be shown.
 export const imagePairs = (data_array) => {

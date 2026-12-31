@@ -1,6 +1,6 @@
 import React, { Component } from 'react'
 import PropTypes from 'prop-types'
-import { Card, Col } from 'react-bootstrap'
+import DataCard from './data_card'
 
 class EventOptionsCard extends Component {
   render() {
@@ -24,18 +24,17 @@ class EventOptionsCard extends Component {
     }, [])
 
     return return_event_options.length ? (
-      <Col className='event-data-col' sm={this.props.sm || 6} md={this.props.md || 4} lg={this.props.lg || 3} xl={this.props.xl || 3}>
-        <Card className='event-data-card'>
-          <Card.Header className='event-details'>Event Options</Card.Header>
-          <Card.Body>{return_event_options}</Card.Body>
-        </Card>
-      </Col>
+      <DataCard {...this.props} name='event_options' title='Event Options'>
+        {return_event_options}
+      </DataCard>
     ) : null
   }
 }
 
 EventOptionsCard.propTypes = {
   event: PropTypes.object.isRequired,
+  minimizedCards: PropTypes.array,
+  onToggle: PropTypes.func,
   sm: PropTypes.number,
   md: PropTypes.number,
   lg: PropTypes.number,

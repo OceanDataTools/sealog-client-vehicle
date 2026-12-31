@@ -1,5 +1,5 @@
 import cookies from '../cookies'
-import { push } from 'connected-react-router'
+import { push, replace } from 'connected-react-router'
 import { show } from 'redux-modal'
 import { change, untouch } from 'redux-form'
 import { _Cruise_, _Lowering_ } from '../vocab'
@@ -99,7 +99,7 @@ import {
 } from './types'
 
 import { ROOT_PATH } from '../client_settings'
-import { apiErrorData, combineFulltextFilter } from '../utils'
+import { apiErrorData, combineFulltextFilter, isDatabaseID } from '../utils'
 
 const port = window.location.port ? ':' + window.location.port : ''
 export const resetURL = window.location.protocol + '//' + window.location.hostname + port + ROOT_PATH + 'resetPassword/'
@@ -604,21 +604,26 @@ export const gotoHome = () => {
   }
 }
 
-export const gotoReviewGallery = (id) => {
-  return (dispatch) => {
-    return dispatch(push(`/review_gallery/${id}`))
+// Uses the lowering's own ID in the link when that identifies it, else the database ID
+const _reviewPath = async (page, id, getState) => {
+  const known = [getState().lowering.lowering, ...getState().lowering.lowerings].find((record) => record.id === id)
+  const lowering_id = known && known.lowering_id
+  if (!lowering_id || lowering_id.includes('%') || isDatabaseID(lowering_id)) {
+    return `/${page}/${id}`
   }
+  const matches = await get_lowerings({ lowering_id: encodeURIComponent(lowering_id) })
+  return `/${page}/${matches.length === 1 ? encodeURIComponent(lowering_id) : id}`
 }
 
-export const gotoReviewMap = (id) => {
-  return (dispatch) => {
-    return dispatch(push(`/review_map/${id}`))
+export const gotoReviewGallery = (id) => {
+  return async (dispatch, getState) => {
+    return dispatch(push(await _reviewPath('review_gallery', id, getState)))
   }
 }
 
 export const gotoReviewReplay = (id) => {
-  return (dispatch) => {
-    return dispatch(push(`/review_replay/${id}`))
+  return async (dispatch, getState) => {
+    return dispatch(push(await _reviewPath('review_replay', id, getState)))
   }
 }
 
@@ -709,7 +714,27 @@ export const initLowering = (id) => {
   }
 }
 
-export const initReviewReplay = (id) => {
+// The listed event to start from: the requested one, or if it isn't listed the closest
+// one in time. Otherwise the first.
+const _startEvent = async (events, eventID) => {
+  if (!eventID) {
+    return events[0]
+  }
+  const listed = events.find((event) => event.id === eventID)
+  if (listed) {
+    return listed
+  }
+
+  const { ts } = (await get_event_exports({}, eventID)) || {}
+  const time = Date.parse(ts)
+  const distance = (event) => Math.abs(Date.parse(event.ts) - time)
+  if (time >= Date.parse(events[0].ts) && time <= Date.parse(events[events.length - 1].ts)) {
+    return events.reduce((closest, event) => (distance(event) < distance(closest) ? event : closest))
+  }
+  return events[0]
+}
+
+export const initReviewReplay = (id, eventID = null) => {
   return async (dispatch, getState) => {
     dispatch({ type: EVENT_FETCHING, payload: true })
     dispatch(initLowering(id))
@@ -724,11 +749,14 @@ export const initReviewReplay = (id) => {
     const payload = await get_events_by_lowering(query, id)
     dispatch({ type: INIT_EVENT, payload })
 
+    let startEvent = null
     if (payload.length) {
-      dispatch(advanceReviewReplayTo(payload[0].id))
+      startEvent = await _startEvent(payload, eventID)
+      dispatch(advanceReviewReplayTo(startEvent.id))
     }
 
-    return dispatch({ type: EVENT_FETCHING, payload: false })
+    dispatch({ type: EVENT_FETCHING, payload: false })
+    return startEvent
   }
 }
 
@@ -808,6 +836,28 @@ export const login = ({ username, password, reCaptcha = null }) => {
 
       return dispatch(authError(_errorMessage(response.error)))
     })
+  }
+}
+
+// Goes to the login page, which returns to the current page afterwards
+export const requireLogin = () => {
+  return (dispatch, getState) => {
+    const { location } = getState().router
+    cookies.remove('token')
+    cookies.remove('id')
+    cookies.remove('category')
+    // Several checks can fail at once, only the first knows the page to return to
+    if (location.pathname !== '/login') {
+      const { pathname, search, hash, state } = location
+      dispatch(replace('/login', { returnTo: { pathname, search, hash, state } }))
+    }
+    return dispatch({ type: UNAUTH_USER })
+  }
+}
+
+export const gotoAfterLogin = (returnTo) => {
+  return (dispatch) => {
+    return dispatch(replace(returnTo || '/'))
   }
 }
 
@@ -1132,7 +1182,7 @@ export const validateJWT = () => {
       if (response.success) {
         return dispatch({ type: AUTH_USER })
       } else {
-        return dispatch(logout())
+        return dispatch(requireLogin())
       }
     })
   }

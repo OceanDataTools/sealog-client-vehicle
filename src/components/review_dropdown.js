@@ -37,19 +37,11 @@ class ReviewDropdown extends Component {
                 <Dropdown.Item key='replay' onClick={() => this.props.gotoReviewReplay(this.props.loweringID)}>
                   Replay View
                 </Dropdown.Item>
-                <Dropdown.Divider />
-              </React.Fragment>
-            ) : null}
-            {this.props.activeMode !== 'Map' ? (
-              <React.Fragment>
-                <Dropdown.Item key='map' onClick={() => this.props.gotoReviewMap(this.props.loweringID)}>
-                  Map View
-                </Dropdown.Item>
-                <Dropdown.Divider />
+                {this.props.activeMode ? null : <Dropdown.Divider />}
               </React.Fragment>
             ) : null}
             {this.props.activeMode !== 'Gallery' ? (
-              <Dropdown.Item key='map' onClick={() => this.props.gotoReviewGallery(this.props.loweringID)}>
+              <Dropdown.Item key='gallery' onClick={() => this.props.gotoReviewGallery(this.props.loweringID)}>
                 Gallery View
               </Dropdown.Item>
             ) : null}
@@ -67,7 +59,6 @@ ReviewDropdown.propTypes = {
   loweringID: PropTypes.string,
   disabled: PropTypes.bool,
   gotoReviewGallery: PropTypes.func.isRequired,
-  gotoReviewMap: PropTypes.func.isRequired,
   gotoReviewReplay: PropTypes.func.isRequired,
   id: PropTypes.string
 }

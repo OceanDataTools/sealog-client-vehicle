@@ -357,4 +357,285 @@ td.rdtYear:hover {
   cursor: pointer;
 }
 
+.trackline-map-notice {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  padding: 0.1rem 0.6rem;
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
 
+// Replay page. One column, or on wide windows two columns that fit the window's height.
+.trackline-map {
+  position: relative;
+  height: 300px;
+
+  .leaflet-container {
+    height: 100%;
+  }
+}
+
+.map-only .trackline-map {
+  height: 70vh;
+}
+
+.depth-profile {
+  height: 200px;
+}
+
+.review-replay-main {
+  .collapsible-section,
+  > .card {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.event-data-card-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  text-align: left;
+  text-decoration: none;
+  text-transform: inherit;
+}
+
+// Images are all the same size in one column
+.make-primary {
+  display: none;
+  flex-shrink: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+@include media-breakpoint-up(xl) {
+  .make-primary {
+    display: block;
+  }
+
+  .review-replay-main.open {
+    display: flex;
+    flex-direction: column;
+    // The rest of the window is the page's header and footer
+    height: calc(100vh - 110px);
+    min-height: 480px;
+  }
+
+  .review-replay-panels {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+
+    .collapsible-section.open {
+      flex: 1 1 0;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .collapsible-section-body {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .track-section .collapsible-section-body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .trackline-map {
+      flex: 2 1 0;
+      height: auto;
+      min-height: 0;
+    }
+
+    .depth-profile {
+      flex: 1 1 0;
+      height: auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    // Images, with the other data in a column beside them. Each scrolls by itself.
+    .details-section .collapsible-section-body {
+      overflow: hidden;
+    }
+
+    .event-details-body {
+      display: flex;
+      gap: 0.5rem;
+      height: 100%;
+      padding: 0 0.25rem;
+    }
+
+    .event-details-images,
+    .event-details-data {
+      margin: 0;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .event-details-images {
+      display: grid;
+      flex: 1 1 0;
+      grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
+      align-content: start;
+    }
+
+    .event-details-data {
+      display: block;
+      flex: 0 0 290px;
+    }
+
+    // Up to three images are sized to fit the height
+    .images-1,
+    .images-2,
+    .images-3 {
+      align-content: stretch;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      overflow: hidden;
+
+      > * {
+        min-height: 0;
+      }
+
+      .event-image-data-card {
+        height: 100%;
+
+        img {
+          flex: 1 1 0;
+          min-height: 0;
+          object-fit: contain;
+        }
+      }
+    }
+
+    .images-2 {
+      grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+    }
+
+    // The first is larger, with the other two stacked beside it
+    .images-3 {
+      grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 2fr) minmax(0, 1fr);
+
+      > :first-child {
+        grid-row: span 2;
+      }
+    }
+
+    // Without images, the data uses the full width
+    .event-details-images:empty {
+      display: none;
+
+      + .event-details-data {
+        flex: 1 1 0;
+        columns: 280px;
+        column-gap: 0;
+      }
+    }
+
+    .event-details-data:empty {
+      display: none;
+    }
+
+    .event-details-images > *,
+    .event-details-data > * {
+      width: auto;
+      max-width: none;
+      break-inside: avoid;
+    }
+
+    &.side-by-side,
+    &.map-only,
+    &.details-only {
+      flex-direction: row;
+      gap: 0.5rem;
+
+      .collapsible-section {
+        transition: flex 0.2s;
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
+
+      // A closed section is a drawer
+      .collapsible-section:not(.open) {
+        flex: 0 0 2.1rem;
+        min-width: 0;
+
+        .card-header {
+          height: 100%;
+          padding: 0 !important;
+          border-bottom: none;
+          writing-mode: vertical-rl;
+        }
+
+        .btn {
+          display: flex;
+          align-items: center;
+          width: 100%;
+          height: 100%;
+          padding: 0.5rem 0 !important;
+          white-space: nowrap;
+        }
+
+        .section-arrow {
+          margin-bottom: 0.5rem;
+        }
+
+        .btn .text-muted {
+          margin: 0.75rem 0 0 !important;
+        }
+      }
+    }
+
+    // The arrows point to where the section goes
+    &.details-only .track-section .section-arrow {
+      transform: rotate(180deg);
+    }
+
+    &.side-by-side {
+      .details-section .section-arrow {
+        transform: rotate(90deg);
+      }
+
+      .track-section .section-arrow {
+        transform: rotate(-90deg);
+      }
+
+      .details-section.open {
+        flex-grow: 2;
+      }
+
+      .images-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .images-2 {
+        grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+      }
+
+      // The first is larger, with the other two below it
+      .images-3 {
+        grid-template: minmax(0, 2fr) minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+
+        > :first-child {
+          grid-area: auto / span 2;
+        }
+      }
+    }
+  }
+}

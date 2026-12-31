@@ -1,7 +1,7 @@
 import React, { Component } from 'react'
 import PropTypes from 'prop-types'
 import { getImageUrl, handleMissingImage, imagePairs } from '../utils'
-import { Card, Col, Image } from 'react-bootstrap'
+import { Button, Card, Col, Image } from 'react-bootstrap'
 
 class ImageryCard extends Component {
   constructor(props) {
@@ -35,7 +35,14 @@ class ImageryCard extends Component {
       >
         <Card className='event-image-data-card' id={`image_${this.props.source}`}>
           <Image fluid onError={this.handleMissingImage} src={this.props.filepath} onClick={this.handleOnClick} />
-          <span className='ps-2'>{this.props.source}</span>
+          <div className='d-flex justify-content-between px-2'>
+            <span className='text-truncate'>{this.props.source}</span>
+            {this.props.onMakePrimary ? (
+              <Button className='make-primary p-0 ms-2 text-decoration-none' variant='link' onClick={this.props.onMakePrimary}>
+                Make primary
+              </Button>
+            ) : null}
+          </div>
         </Card>
       </Col>
     )
@@ -46,6 +53,7 @@ ImageryCard.propTypes = {
   source: PropTypes.string.isRequired,
   filepath: PropTypes.string.isRequired,
   onClick: PropTypes.func,
+  onMakePrimary: PropTypes.func,
   sm: PropTypes.number,
   md: PropTypes.number,
   lg: PropTypes.number,
@@ -54,31 +62,45 @@ ImageryCard.propTypes = {
 
 class ImageryCards extends Component {
   render() {
-    let imageryCards = []
-    this.props.image_data_sources.forEach((image_data_source) => {
-      imagePairs(image_data_source.data_array).forEach(({ source, filename }, index) => {
-        imageryCards.push(
-          <ImageryCard
-            source={source}
-            filepath={getImageUrl(filename)}
-            onClick={() => this.props.onClick(source, filename)}
-            key={`${image_data_source.data_source}_${index}_col`}
-            sm={this.props.sm}
-            md={this.props.md}
-            lg={this.props.lg}
-            xl={this.props.xl}
-          />
-        )
-      })
-    })
+    const { image_data_sources, primaryImages, onMakePrimary } = this.props
+    const images = image_data_sources.flatMap(({ data_source, data_array }) =>
+      imagePairs(data_array).map((image, index) => ({ ...image, key: `${data_source}_${index}_col` }))
+    )
 
-    return imageryCards
+    // The primary image goes first, the others keep their order
+    if (onMakePrimary) {
+      const primary = primaryImages.find((name) => images.some(({ source }) => source === name))
+      const index = images.findIndex(({ source }) => source === primary)
+      if (index > 0) {
+        images.unshift(...images.splice(index, 1))
+      }
+    }
+
+    return images.map(({ source, filename, key }, index) => (
+      <ImageryCard
+        source={source}
+        filepath={getImageUrl(filename)}
+        onClick={() => this.props.onClick(source, filename)}
+        onMakePrimary={onMakePrimary && index > 0 ? () => onMakePrimary(source) : undefined}
+        key={key}
+        sm={this.props.sm}
+        md={this.props.md}
+        lg={this.props.lg}
+        xl={this.props.xl}
+      />
+    ))
   }
+}
+
+ImageryCards.defaultProps = {
+  primaryImages: []
 }
 
 ImageryCards.propTypes = {
   image_data_sources: PropTypes.array.isRequired,
   onClick: PropTypes.func,
+  onMakePrimary: PropTypes.func,
+  primaryImages: PropTypes.array,
   sm: PropTypes.number,
   md: PropTypes.number,
   lg: PropTypes.number,

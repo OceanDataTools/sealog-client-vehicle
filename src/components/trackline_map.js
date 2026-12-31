@@ -1,19 +1,21 @@
 import React, { Component } from 'react'
-import { Map, TileLayer, WMSTileLayer, Marker, Polyline, Popup, LayersControl, ScaleControl, CircleMarker } from 'react-leaflet'
+import { Map, TileLayer, WMSTileLayer, Marker, Polyline, LayersControl, ScaleControl, CircleMarker } from 'react-leaflet'
 import L from 'leaflet'
 import PropTypes from 'prop-types'
-import { get_event_aux_data_by_lowering } from '../api'
 import { POSITION_DATASOURCES } from '../client_settings'
 import { TILE_LAYERS, OVERLAY_LAYERS, DEFAULT_LOCATION } from '../map_tilelayers'
 
 const { BaseLayer } = LayersControl
+
+// How close to the track a click must be to select an event, in pixels
+const CLICK_TOLERANCE = 15
 
 class TracklineMap extends Component {
   constructor(props) {
     super(props)
 
     this.state = {
-      fetching: false,
+      fetching: true,
       tracklines: {},
 
       posDataSource: null,
@@ -22,22 +24,56 @@ class TracklineMap extends Component {
       center: DEFAULT_LOCATION,
       position: DEFAULT_LOCATION,
       showMarker: false,
-      height: '480px',
       overlay_array: []
     }
 
+    this.fitPending = false
+
+    this.handleClick = this.handleClick.bind(this)
     this.handleMoveEnd = this.handleMoveEnd.bind(this)
     this.handleZoomEnd = this.handleZoomEnd.bind(this)
     this.initMapView = this.initMapView.bind(this)
   }
 
   componentDidMount() {
-    this.initTrackline(this.props.id)
+    // Leaflet notices only when the window is resized, not when the page's layout changes
+    this.resizeObserver = new ResizeObserver(() => {
+      if (!this.isVisible()) {
+        return
+      }
+      this.map.leafletElement.invalidateSize()
+      if (this.fitPending) {
+        this.initMapView()
+      } else {
+        this.followEvent()
+      }
+    })
+    this.resizeObserver.observe(this.map.container)
+
+    this.initTrackline()
     this.initOverLayers()
   }
 
-  componentDidUpdate() {
-    this.map.leafletElement.invalidateSize()
+  componentDidUpdate(prevProps, prevState) {
+    if (prevProps.selectedEvent !== this.props.selectedEvent || prevState.posDataSource !== this.state.posDataSource) {
+      this.followEvent()
+    }
+  }
+
+  isVisible() {
+    return !!this.map && this.map.container.offsetWidth > 0
+  }
+
+  // Shows the selected event, keeping the zoom and moving only when it is out of view
+  followEvent() {
+    const position = this.getPosition()
+    if (position && this.isVisible() && !this.map.leafletElement.getBounds().contains(position)) {
+      this.map.leafletElement.panTo(position)
+    }
+  }
+
+  componentWillUnmount() {
+    this.resizeObserver.disconnect()
   }
 
   async fetchOverlayLayers() {
@@ -58,13 +94,24 @@ class TracklineMap extends Component {
   }
 
   initMapView() {
+    // The map may have been closed while the track was loading
+    if (!this.map) {
+      return
+    }
+
+    // The track can't be fitted while the map is hidden, do it when the map appears
+    this.fitPending = !this.isVisible()
+    if (this.fitPending) {
+      return
+    }
+
     if (this.state.tracklines[this.state.posDataSource] && !this.state.tracklines[this.state.posDataSource].polyline.isEmpty()) {
       this.map.leafletElement.panTo(this.state.tracklines[this.state.posDataSource].polyline.getBounds().getCenter())
       this.map.leafletElement.fitBounds(this.state.tracklines[this.state.posDataSource].polyline.getBounds())
     }
   }
 
-  async initTrackline(id) {
+  async initTrackline() {
     this.setState({ fetching: true })
 
     let tracklines = {}
@@ -77,7 +124,7 @@ class TracklineMap extends Component {
         endPoint: null
       }
 
-      const aux_data = await get_event_aux_data_by_lowering({ datasource }, id)
+      const aux_data = await this.props.getPositions(datasource)
 
       if (!aux_data.length) {
         console.debug(`No data found for ${datasource}`)
@@ -132,6 +179,40 @@ class TracklineMap extends Component {
     }
   }
 
+  // Selects the listed event closest to a click on or near the track
+  handleClick({ containerPoint }) {
+    const trackline = this.state.tracklines[this.state.posDataSource]
+    if (!trackline) {
+      return
+    }
+
+    const points = trackline.polyline.getLatLngs().map((latLng) => this.map.leafletElement.latLngToContainerPoint(latLng))
+    const onTrack = points.some(
+      (point, i) => L.LineUtil.pointToSegmentDistance(containerPoint, points[Math.max(i - 1, 0)], point) <= CLICK_TOLERANCE
+    )
+    if (!onTrack) {
+      return
+    }
+
+    // The filter may hide some of the track's events
+    const listed = {}
+    this.props.events.forEach((event, index) => {
+      listed[event.id] = index
+    })
+    let closest = null
+    points.forEach((point, i) => {
+      const index = listed[trackline.eventIDs[i]]
+      const distance = containerPoint.distanceTo(point)
+      if (index !== undefined && (closest === null || distance < closest.distance)) {
+        closest = { index, distance }
+      }
+    })
+
+    if (closest) {
+      this.props.onSelectEvent(closest.index)
+    }
+  }
+
   handleZoomEnd() {
     if (this.map) {
       this.setState({ zoom: this.map.leafletElement.getZoom() })
@@ -144,30 +225,35 @@ class TracklineMap extends Component {
     }
   }
 
-  renderMarker() {
-    if (!this.props.selectedEvent) {
+  // The selected event's position, or null
+  getPosition() {
+    const { selectedEvent } = this.props
+    const posData = ((selectedEvent && selectedEvent.aux_data) || []).find((data) => data['data_source'] === this.state.posDataSource)
+    if (!posData) {
       return null
     }
 
-    if (
-      this.props.selectedEvent.aux_data &&
-      typeof this.props.selectedEvent.aux_data.find((data) => data['data_source'] === this.state.posDataSource) !== 'undefined'
-    ) {
-      const posData = this.props.selectedEvent.aux_data.find((data) => data['data_source'] === this.state.posDataSource)
-      try {
-        const latLng = [
-          parseFloat(posData['data_array'].find((data) => data['data_name'] == 'latitude')['data_value']),
-          parseFloat(posData['data_array'].find((data) => data['data_name'] == 'longitude')['data_value'])
-        ]
-        return (
-          <Marker position={latLng}>
-            <Popup>You are here! :-)</Popup>
-          </Marker>
-        )
-      } catch (err) {
-        return null
-      }
+    const value = (name) => parseFloat((posData['data_array'].find((data) => data['data_name'] === name) || {})['data_value'])
+    const latLng = [value('latitude'), value('longitude')]
+    return latLng.every((degrees) => Number.isFinite(degrees) && degrees !== 0) ? latLng : null
+  }
+
+  renderMarker(position) {
+    // Not interactive, so that clicks reach the track underneath
+    return position ? <Marker position={position} interactive={false} /> : null
+  }
+
+  renderNotice(position) {
+    let notice = null
+    if (this.state.fetching) {
+      notice = 'Loading track...'
+    } else if (!this.state.posDataSource) {
+      notice = 'No positions found'
+    } else if (!position && this.props.selectedEvent && this.props.selectedEvent.aux_data) {
+      notice = 'This event has no position'
     }
+
+    return notice ? <div className='trackline-map-notice'>{notice}</div> : null
   }
 
   render() {
@@ -237,32 +323,40 @@ class TracklineMap extends Component {
         <CircleMarker center={this.state.tracklines[this.state.posDataSource].endPoint} radius={3} color={'red'} />
       ) : null
 
+    const position = this.getPosition()
+
     return (
-      <Map
-        style={{ height: this.state.height }}
-        center={this.state.center}
-        zoom={this.state.zoom}
-        onMoveEnd={this.handleMoveEnd}
-        onZoomEnd={this.handleZoomEnd}
-        scrollWheelZoom={false}
-        ref={(map) => (this.map = map)}
-      >
-        <ScaleControl position='bottomleft' />
-        <LayersControl position='topright'>
-          {baseLayers}
-          {overLayers}
-        </LayersControl>
-        {trackLine}
-        {startMarker}
-        {endMarker}
-        {this.renderMarker()}
-      </Map>
+      <div className='trackline-map'>
+        <Map
+          center={this.state.center}
+          zoom={this.state.zoom}
+          onClick={this.handleClick}
+          onMoveEnd={this.handleMoveEnd}
+          onZoomEnd={this.handleZoomEnd}
+          scrollWheelZoom={false}
+          keyboard={false} // The arrow keys select events
+          ref={(map) => (this.map = map)}
+        >
+          <ScaleControl position='bottomleft' />
+          <LayersControl position='topright'>
+            {baseLayers}
+            {overLayers}
+          </LayersControl>
+          {trackLine}
+          {startMarker}
+          {endMarker}
+          {this.renderMarker(position)}
+        </Map>
+        {this.renderNotice(position)}
+      </div>
     )
   }
 }
 
 TracklineMap.propTypes = {
-  id: PropTypes.string.isRequired,
+  events: PropTypes.array.isRequired,
+  getPositions: PropTypes.func.isRequired,
+  onSelectEvent: PropTypes.func.isRequired,
   selectedEvent: PropTypes.object
 }
 

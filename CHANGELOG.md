@@ -7,12 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Map in the replay page**: a map section shows the track and follows the selected event. Clicking the track selects the closest event. It can be expanded, and the browser remembers whether it is open (#171)
+- **Depth profile in the replay page**: shows the lowering's depth and marks the selected event. Clicking it selects the closest event (#171)
+- **Two-column replay page** on wide windows: event details beside the map and depth profile, with the playback controls, all without scrolling. The page uses the full width of the window, and either side can slide away to a strip at the edge. With three images one is shown larger, and *Make primary* chooses which (#171)
+- **Replay remembers its position**: the selected event is part of the page's address, so reloading, bookmarking or sharing the link returns to it (#171)
+- **Minimize data cards** in the replay page: event options, text, comments and each sensor. The browser remembers which (#171)
+- **Collapsible event details** in the replay page (#171)
+- **Readable links**: replay and gallery links use the lowering ID, e.g. `/review_replay/CHR0001`. Links with a database ID still work (#170)
+- **Return after login**: logging in returns to the page that was requested, instead of the home page (#169)
+
+### Deprecated
+- Links to `/review_map/...` open the replay page with its map. They will stop working in the next major release
+
+### Removed
+- The separate **Map page**, replaced by the map in the replay page (#171)
+
 ### Changed
 - **Cruise managers editing a cruise or lowering** no longer send the fields only admins can change, such as the dates. The cruise form resets the stop time to the end of the day, which the server now refuses from cruise managers
 - **Milestones and stats** can be edited only by admins, so the lowering form shows the Milestones button only to them
 - Dependencies updated for security alerts: `axios` 1.23.0, `postcss-selector-parser` 7.2.1 and `semver`
 
 ### Fixed
+- **Arrow keys in the replay page** select events without also scrolling the page
 - **Power Loggers** can log events without also being Event Loggers. Admin-only event templates are offered to them by servers that support the role
 - **Dates and times can be typed by hand.** The fields no longer rewrite the text on each keystroke, and a half-typed date can't be submitted (#165)
 - **Saving, logging in or importing while the server is unreachable** now shows an error (#166)

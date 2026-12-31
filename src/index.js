@@ -2,8 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom'
 import { Provider } from 'react-redux'
 import { ConnectedRouter } from 'connected-react-router'
-import { Route, Switch } from 'react-router'
-import { Container } from 'react-bootstrap'
+import { Redirect, Route, Switch } from 'react-router'
 import cookies from './cookies'
 import L from 'leaflet'
 
@@ -12,6 +11,7 @@ import momentDurationFormatSetup from 'moment-duration-format'
 
 import { AUTH_USER } from './actions/types'
 import Header from './components/header'
+import PageContainer from './components/page_container'
 import Footer from './components/footer'
 import Login from './components/auth/login'
 import Logout from './components/auth/logout'
@@ -31,9 +31,9 @@ import EventLogging from './components/event_logging'
 import EventManagement from './components/event_management'
 import EventTemplates from './components/event_templates'
 import Lowerings from './components/lowerings'
-import ReviewMap from './components/review_map'
 import ReviewGallery from './components/review_gallery'
 import ReviewReplay from './components/review_replay'
+import ResolveReviewID from './components/resolve_review_id'
 import Cruises from './components/cruises'
 import ForgotPassword from './components/auth/forgot_password'
 import ResetPassword from './components/auth/reset_password'
@@ -139,7 +139,7 @@ ReactDOM.render(
       <Header />
       <EventErrorToast />
       {!DISABLE_EVENT_LOGGING && REQUIRED_AUX_DATA_SOURCES.length > 0 && <RequiredAuxDataMonitor />}
-      <Container fluid style={{ maxWidth: '1200px', paddingBottom: '70px' }}>
+      <PageContainer>
         <Switch>
           <Route path={`/`} exact={true} component={RequireAuth(DISABLE_EVENT_LOGGING ? CruiseMenu : EventLogging)} />
           <Route path={`/profile`} exact={true} component={RequireAuth(Profile)} />
@@ -156,13 +156,18 @@ ReactDOM.render(
           <Route path={`/cruises`} exact={true} component={RequireAuth(Cruises)} />
           <Route path={`/cruise_menu`} exact={true} component={RequireAuth(CruiseMenu)} />
           <Route path={`/lowerings`} exact={true} component={RequireAuth(Lowerings)} />
-          <Route path={`/review_gallery/:id`} exact={true} component={RequireAuth(ReviewGallery)} />
-          <Route path={`/review_map/:id`} exact={true} component={RequireAuth(ReviewMap)} />
-          <Route path={`/review_replay/:id`} exact={true} component={RequireAuth(ReviewReplay)} />
+          <Route path={`/review_gallery/:id`} exact={true} component={RequireAuth(ResolveReviewID(ReviewGallery))} />
+          {/* The map is part of the replay page. Remove this redirect for old links in the next major release */}
+          <Route
+            path={`/review_map/:id`}
+            exact={true}
+            render={({ match }) => <Redirect to={{ pathname: `/review_replay/${match.params.id}`, state: { view: 'map' } }} />}
+          />
+          <Route path={`/review_replay/:id`} exact={true} component={RequireAuth(ResolveReviewID(ReviewReplay))} />
           <Route path={`/event_management`} exact={true} component={RequireAuth(EventManagement)} />
           <Route path={`/event_templates`} exact={true} component={RequireAuth(EventTemplates)} />
         </Switch>
-      </Container>
+      </PageContainer>
       <Footer />
     </ConnectedRouter>
   </Provider>,

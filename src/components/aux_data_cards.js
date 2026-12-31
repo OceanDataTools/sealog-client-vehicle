@@ -1,6 +1,6 @@
 import React, { Component } from 'react'
 import PropTypes from 'prop-types'
-import { Card, Col } from 'react-bootstrap'
+import DataCard from './data_card'
 import { formatAuxDataSourceName } from '../vocab'
 
 class AuxDataCard extends Component {
@@ -18,25 +18,17 @@ class AuxDataCard extends Component {
     })
 
     return (
-      <Col
-        className='event-data-col'
-        key={`${this.props.aux_data.data_source}_col`}
-        sm={this.props.sm || 6}
-        md={this.props.md || 4}
-        lg={this.props.lg || 3}
-        xl={this.props.xl || 3}
-      >
-        <Card className='event-data-card' key={`${this.props.aux_data.data_source}`}>
-          <Card.Header className='event-details'>{formatAuxDataSourceName(this.props.aux_data.data_source)}</Card.Header>
-          <Card.Body>{aux_data_points}</Card.Body>
-        </Card>
-      </Col>
+      <DataCard {...this.props} name={this.props.aux_data.data_source} title={formatAuxDataSourceName(this.props.aux_data.data_source)}>
+        {aux_data_points}
+      </DataCard>
     )
   }
 }
 
 AuxDataCard.propTypes = {
   aux_data: PropTypes.object.isRequired,
+  minimizedCards: PropTypes.array,
+  onToggle: PropTypes.func,
   sm: PropTypes.number,
   md: PropTypes.number,
   lg: PropTypes.number,
@@ -50,6 +42,8 @@ class AuxDataCards extends Component {
         <AuxDataCard
           aux_data={aux_data}
           key={`${aux_data.data_source}_col`}
+          minimizedCards={this.props.minimizedCards}
+          onToggle={this.props.onToggle}
           sm={this.props.sm}
           md={this.props.md}
           lg={this.props.lg}
@@ -62,6 +56,8 @@ class AuxDataCards extends Component {
 
 AuxDataCards.propTypes = {
   aux_data: PropTypes.array.isRequired,
+  minimizedCards: PropTypes.array,
+  onToggle: PropTypes.func,
   sm: PropTypes.number,
   md: PropTypes.number,
   lg: PropTypes.number,

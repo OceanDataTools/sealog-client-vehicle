@@ -2,11 +2,14 @@ import React, { Component } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import moment from 'moment'
 import { connect } from 'react-redux'
-import { ButtonToolbar, Row, Col, Card, ListGroup, OverlayTrigger, Tooltip } from 'react-bootstrap'
+import { Button, ButtonToolbar, Row, Col, Card, ListGroup, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import Slider from 'rc-slider'
 import PropTypes from 'prop-types'
 import AuxDataCards from './aux_data_cards'
+import CollapsibleSection from './collapsible_section'
 import CustomPagination from './custom_pagination'
+import DataCard from './data_card'
+import DepthProfile, { formatEventDepth } from './depth_profile'
 import EventCommentCard from './event_comment_card'
 import EventCommentModal from './event_comment_modal'
 import EventFilterForm from './event_filter_form'
@@ -15,8 +18,10 @@ import ExportDropdown from './export_dropdown'
 import ImagePreviewModal from './image_preview_modal'
 import ImageryCards from './imagery_cards'
 import ReviewDropdown from './review_dropdown'
+import TracklineMap from './trackline_map'
 import { EXCLUDE_AUX_DATA_SOURCES, IMAGES_AUX_DATA_SOURCES, AUX_DATA_SORT_ORDER } from '../client_settings'
-import { get_cruise_by_lowering } from '../api'
+import { get_cruise_by_lowering, get_event_aux_data_by_lowering } from '../api'
+import { imagePairs } from '../utils'
 import * as mapDispatchToProps from '../actions'
 
 const SliderWithTooltip = Slider.createSliderWithTooltip(Slider)
@@ -33,11 +38,40 @@ const FREV = 3
 
 const excludeAuxDataSources = Array.from(new Set([...EXCLUDE_AUX_DATA_SOURCES, ...IMAGES_AUX_DATA_SOURCES]))
 
+// Which sections are open, which images are large and which cards are minimized, remembered in the browser
+const LAYOUT_KEY = 'sealogReplayLayout'
+const DEFAULT_LAYOUT = { mapOpen: true, detailsOpen: true, primaryImages: [], minimizedCards: [] }
+
+const savedLayout = () => {
+  try {
+    return JSON.parse(localStorage.getItem(LAYOUT_KEY)) || {}
+  } catch {
+    return {}
+  }
+}
+
+const saveLayout = (change) => {
+  try {
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...savedLayout(), ...change }))
+  } catch {
+    // Storage is unavailable, the choice lasts until the page is closed
+  }
+}
+
+const count = (number, noun) => `${number} ${noun}${number === 1 ? '' : 's'}`
+
 class ReviewReplay extends Component {
   constructor(props) {
     super(props)
 
+    // Old links to the map page open the map without changing the saved choices
+    const showMap = props.location.state && props.location.state.view === 'map'
+
     this.state = {
+      ...DEFAULT_LAYOUT,
+      ...savedLayout(),
+      ...(showMap ? { mapOpen: true, detailsOpen: false } : {}),
+
       replayTimer: null,
       replayState: PAUSE,
 
@@ -46,12 +80,17 @@ class ReviewReplay extends Component {
     }
 
     this.sliderTimer = null
+    this.addressTimer = null
+    this.positions = {}
     this.sliderRef = React.createRef() // Reference to the slider
 
     this.handleImagePreviewModal = this.handleImagePreviewModal.bind(this)
-    this.handleReviewModeSelect = this.handleReviewModeSelect.bind(this)
     this.handleReviewReplayPause = this.handleReviewReplayPause.bind(this)
+    this.getPositions = this.getPositions.bind(this)
     this.handleEventClick = this.handleEventClick.bind(this)
+    this.handleTimeSelect = this.handleTimeSelect.bind(this)
+    this.handleCardToggle = this.handleCardToggle.bind(this)
+    this.handleMakePrimary = this.handleMakePrimary.bind(this)
     this.handleKeyDown = this.handleKeyDown.bind(this)
     this.handlePageSelect = this.handlePageSelect.bind(this)
     this.handleSliderChange = this.handleSliderChange.bind(this)
@@ -64,29 +103,77 @@ class ReviewReplay extends Component {
     this.updateEventFilter = this.updateEventFilter.bind(this)
   }
 
-  async componentDidMount() {
-    if (!this.props.lowering.id || this.props.lowering.id !== this.props.match.params.id || this.props.event.events.length === 0) {
-      this.props.initReviewReplay(this.props.match.params.id)
-      const cruise = await get_cruise_by_lowering(this.props.match.params.id)
-      this.props.initCruise(cruise.id)
-    } else {
-      const eventIndex = this.props.event.events.findIndex((event) => event.id === this.props.event.selected_event.id)
-      this.setState({
-        replayEventIndex: eventIndex,
-        activePage: Math.ceil((eventIndex + 1) / maxEventsPerPage)
-      })
-    }
-
+  componentDidMount() {
+    this.initReplay()
     document.addEventListener('keydown', this.handleKeyDown)
   }
 
+  componentDidUpdate(prevProps) {
+    if (prevProps.event.selected_event.id !== this.props.event.selected_event.id) {
+      this.updateAddress()
+    }
+  }
+
   componentWillUnmount() {
+    this.unmounted = true
     if (this.state.replayTimer) {
       clearInterval(this.state.replayTimer)
     }
 
     clearTimeout(this.sliderTimer)
+    clearTimeout(this.addressTimer)
     document.removeEventListener('keydown', this.handleKeyDown)
+  }
+
+  async initReplay() {
+    const { id } = this.props.match.params
+    const requestedID = this.addressEventID()
+
+    if (!this.props.lowering.id || this.props.lowering.id !== id || this.props.event.events.length === 0) {
+      get_cruise_by_lowering(id).then((cruise) => this.props.initCruise(cruise.id))
+      const startEvent = await this.props.initReviewReplay(id, requestedID)
+      if (startEvent && !this.unmounted) {
+        this.showEventInList(startEvent.id)
+      }
+      return
+    }
+
+    // Already loaded, such as when coming back from the gallery
+    if (requestedID && requestedID !== this.props.event.selected_event.id && this.showEventInList(requestedID)) {
+      this.props.advanceReviewReplayTo(requestedID)
+    } else {
+      this.showEventInList(this.props.event.selected_event.id)
+      this.updateAddress()
+    }
+  }
+
+  // Moves the slider and the event list to an event. Returns false if it isn't listed.
+  showEventInList(id) {
+    const index = this.props.event.events.findIndex((event) => event.id === id)
+    if (index >= 0) {
+      this.setState({ replayEventIndex: index, activePage: Math.ceil((index + 1) / maxEventsPerPage) })
+    }
+    return index >= 0
+  }
+
+  addressEventID() {
+    return new URLSearchParams(this.props.location.search).get('event')
+  }
+
+  // Keeps the selected event in the page's address, so that reloading or sharing it
+  // returns to the same event. Waits for a pause, as browsers limit how often it can change.
+  updateAddress() {
+    clearTimeout(this.addressTimer)
+    this.addressTimer = setTimeout(() => {
+      const { events, selected_event } = this.props.event
+      const index = events.findIndex((event) => event.id === selected_event.id)
+      const current = this.addressEventID()
+      // A replay that is still at the start doesn't need it
+      if (index < 0 || current === selected_event.id || (index === 0 && !current)) {
+        return
+      }
+      this.props.history.replace({ search: `?event=${selected_event.id}`, state: this.props.location.state })
+    }, 400)
   }
 
   updateEventFilter(filter) {
@@ -161,7 +248,15 @@ class ReviewReplay extends Component {
   }
 
   handleKeyDown(event) {
-    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+    if (
+      !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key) ||
+      ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)
+    ) {
+      return
+    }
+
+    // Leave browser shortcuts, open menus, the slider and dialogs to handle their own keys
+    if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || document.body.classList.contains('modal-open')) {
       return
     }
 
@@ -169,6 +264,9 @@ class ReviewReplay extends Component {
     if (!this.props.event.events || !this.props.event.events.length) {
       return
     }
+
+    // Don't scroll the page as well
+    event.preventDefault()
 
     let newIndex = this.state.replayEventIndex
 
@@ -189,10 +287,60 @@ class ReviewReplay extends Component {
     this.props.advanceReviewReplayTo(this.props.event.events[newIndex].id)
   }
 
-  handleReviewModeSelect(mode) {
-    if (mode === 'Map') {
-      this.props.gotoReviewMap(this.props.match.params.id)
+  // Selects the listed event closest to a time, as the filter may hide the exact one
+  handleTimeSelect(time) {
+    const { events } = this.props.event
+    if (!events.length) {
+      return
     }
+
+    const distance = (event) => Math.abs(moment.utc(event.ts).valueOf() - time)
+    this.handleEventClick(events.reduce((closest, event, index) => (distance(event) < distance(events[closest]) ? index : closest), 0))
+  }
+
+  // A datasource's position records, downloaded once and shared by the sections that use them
+  async getPositions(datasource) {
+    if (!this.positions[datasource]) {
+      this.positions[datasource] = get_event_aux_data_by_lowering({ datasource }, this.props.match.params.id)
+    }
+    const records = await this.positions[datasource]
+    if (!records.length) {
+      // None yet, or the download failed. Try again next time
+      delete this.positions[datasource]
+    }
+    return records
+  }
+
+  changeLayout(change) {
+    this.setState(change)
+    saveLayout(change)
+  }
+
+  toggleLayout(name) {
+    this.changeLayout({ [name]: !this.state[name] })
+  }
+
+  handleCardToggle(name) {
+    const { minimizedCards } = this.state
+    this.changeLayout({
+      minimizedCards: minimizedCards.includes(name) ? minimizedCards.filter((card) => card !== name) : [...minimizedCards, name]
+    })
+  }
+
+  // Keeps the earlier choices too, for events that don't have an image with this name
+  handleMakePrimary(source) {
+    const others = this.state.primaryImages.filter((name) => name !== source)
+    this.changeLayout({ primaryImages: [source, ...others].slice(0, 10) })
+  }
+
+  // The button that gives a section the other's space, by closing the other
+  renderExpandButton(other) {
+    const expanded = !this.state[other]
+    return (
+      <Button className='p-0 text-decoration-none' variant='link' size='sm' onClick={() => this.toggleLayout(other)}>
+        <FontAwesomeIcon icon={expanded ? 'compress' : 'expand'} fixedWidth /> {expanded ? 'Shrink' : 'Expand'}
+      </Button>
+    )
   }
 
   handleSliderChangeComplete() {
@@ -462,14 +610,8 @@ class ReviewReplay extends Component {
   }
 
   render() {
-    const event_free_text_card = this.props.event.selected_event.event_free_text ? (
-      <Col className='event-data-col' sm={4} lg={3}>
-        <Card className='event-data-card'>
-          <Card.Header className='event-details'>Free-form Text</Card.Header>
-          <Card.Body>{this.props.event.selected_event.event_free_text}</Card.Body>
-        </Card>
-      </Col>
-    ) : null
+    const cardProps = { minimizedCards: this.state.minimizedCards, onToggle: this.handleCardToggle, sm: 4, lg: 3 }
+    const { event_free_text } = this.props.event.selected_event
 
     const image_data_sources = this.props.event.selected_event.aux_data
       ? this.props.event.selected_event.aux_data.filter((aux_data) => IMAGES_AUX_DATA_SOURCES.includes(aux_data.data_source))
@@ -477,49 +619,101 @@ class ReviewReplay extends Component {
     const aux_data = this.props.event.selected_event.aux_data
       ? this.props.event.selected_event.aux_data.filter((data) => !excludeAuxDataSources.includes(data.data_source))
       : []
+    const depth = formatEventDepth(this.props.event.selected_event)
+    const eventDepth = depth ? `${depth} at this event` : null
+    const imageCount = image_data_sources.reduce((total, source) => total + imagePairs(source.data_array).length, 0)
     aux_data.sort((a, b) => {
       return AUX_DATA_SORT_ORDER.indexOf(a.data_source) < AUX_DATA_SORT_ORDER.indexOf(b.data_source) ? -1 : 1
     })
+
+    // On wide windows a closed section is a drawer at its side of the open one
+    const { mapOpen, detailsOpen } = this.state
+    const layout = mapOpen && detailsOpen ? 'side-by-side' : mapOpen ? 'map-only' : detailsOpen ? 'details-only' : ''
 
     return (
       <div className='pt-2 px-1'>
         <EventCommentModal />
         <ImagePreviewModal />
-        <Row>
-          <ButtonToolbar className='mb-2 ms-1 align-items-center'>
-            <span onClick={() => this.props.gotoCruiseMenu()} className='text-warning'>
-              {this.props.cruise.cruise_id || 'Loading...'}
-            </span>
-            <FontAwesomeIcon icon='chevron-right' fixedWidth />
-            <span className='text-warning'>{this.props.lowering.lowering_id || 'Loading...'}</span>
-            <FontAwesomeIcon icon='chevron-right' fixedWidth />
-            <ReviewDropdown loweringID={this.props.lowering.id} activeMode={'Replay'} />
-          </ButtonToolbar>
-        </Row>
-        <Row>
-          <Col className='px-1 mb-2'>
-            <Card className='event-header-card'>
-              <Card.Header>
-                {this.props.event.selected_event.event_value}
-                <span className='float-end'>
-                  <i>{this.props.event.selected_event.event_author}</i> @ {this.props.event.selected_event.ts}
+        <div className={`review-replay-main ${mapOpen || detailsOpen ? 'open' : ''}`}>
+          <div className='d-flex flex-wrap justify-content-between align-items-center mb-2 px-1'>
+            <ButtonToolbar className='align-items-center'>
+              <span onClick={() => this.props.gotoCruiseMenu()} className='text-warning'>
+                {this.props.cruise.cruise_id || 'Loading...'}
+              </span>
+              <FontAwesomeIcon icon='chevron-right' fixedWidth />
+              <span className='text-warning'>{this.props.lowering.lowering_id || 'Loading...'}</span>
+              <FontAwesomeIcon icon='chevron-right' fixedWidth />
+              <ReviewDropdown loweringID={this.props.lowering.id} activeMode={'Replay'} />
+            </ButtonToolbar>
+            {this.props.event.selected_event.ts ? (
+              <span className='review-replay-event'>
+                <b>{this.props.event.selected_event.event_value}</b> <i>{this.props.event.selected_event.event_author}</i> @{' '}
+                {this.props.event.selected_event.ts}
+              </span>
+            ) : null}
+          </div>
+          <div className={`review-replay-panels ${layout}`}>
+            <CollapsibleSection
+              title='Event details'
+              className='details-section'
+              summary={`${count(imageCount, 'image')}, ${count(aux_data.length, 'data source')}`}
+              open={detailsOpen}
+              onToggle={() => this.toggleLayout('detailsOpen')}
+              actions={<span className='d-none d-xl-flex'>{this.renderExpandButton('mapOpen')}</span>}
+            >
+              <Card.Body className='event-details-body pt-2 pb-0'>
+                <Row className={`event-details-images images-${Math.min(imageCount, 4)}`}>
+                  <ImageryCards
+                    image_data_sources={image_data_sources}
+                    onClick={this.handleImagePreviewModal}
+                    primaryImages={this.state.primaryImages}
+                    onMakePrimary={imageCount === 3 ? this.handleMakePrimary : undefined}
+                    sm={4}
+                    lg={3}
+                  />
+                </Row>
+                <Row className='event-details-data'>
+                  <EventOptionsCard event={this.props.event.selected_event} {...cardProps} />
+                  {event_free_text ? (
+                    <DataCard name='event_free_text' title='Free-form Text' {...cardProps}>
+                      {event_free_text}
+                    </DataCard>
+                  ) : null}
+                  <EventCommentCard event={this.props.event.selected_event} {...cardProps} />
+                  <AuxDataCards aux_data={aux_data} {...cardProps} />
+                </Row>
+              </Card.Body>
+            </CollapsibleSection>
+            <CollapsibleSection
+              title='Map and depth'
+              className='track-section'
+              keepContent
+              summary={eventDepth}
+              open={mapOpen}
+              onToggle={() => this.toggleLayout('mapOpen')}
+              actions={
+                <span className='d-flex align-items-center'>
+                  <span className='text-muted me-3'>{eventDepth}</span>
+                  {this.renderExpandButton('detailsOpen')}
                 </span>
-              </Card.Header>
-            </Card>
-          </Col>
-        </Row>
-        <Row>
-          <ImageryCards image_data_sources={image_data_sources} onClick={this.handleImagePreviewModal} sm={4} lg={3} />
-          <AuxDataCards aux_data={aux_data} sm={4} lg={3} />
-          <EventOptionsCard event={this.props.event.selected_event} sm={4} lg={3} />
-          {event_free_text_card}
-          <EventCommentCard event={this.props.event.selected_event} sm={4} lg={3} />
-        </Row>
-        <Row>
-          <Col className='px-1 mb-2' xl={12}>
-            {this.renderControlsCard()}
-          </Col>
-        </Row>
+              }
+            >
+              <TracklineMap
+                events={this.props.event.events}
+                onSelectEvent={this.handleEventClick}
+                selectedEvent={this.props.event.selected_event}
+                getPositions={this.getPositions}
+              />
+              <DepthProfile
+                selectedEvent={this.props.event.selected_event}
+                id={this.props.match.params.id}
+                getPositions={this.getPositions}
+                onSelectTime={this.handleTimeSelect}
+              />
+            </CollapsibleSection>
+          </div>
+          {this.renderControlsCard()}
+        </div>
         <Row>
           <Col className='px-1' sm={12} md={8} lg={9}>
             {this.renderEventCard()}
@@ -552,10 +746,11 @@ ReviewReplay.propTypes = {
   cruise: PropTypes.object.isRequired,
   event: PropTypes.object.isRequired,
   eventUpdateReviewReplay: PropTypes.func.isRequired,
-  gotoReviewMap: PropTypes.func.isRequired,
   gotoCruiseMenu: PropTypes.func.isRequired,
+  history: PropTypes.object.isRequired,
   initCruise: PropTypes.func.isRequired,
   initReviewReplay: PropTypes.func.isRequired,
+  location: PropTypes.object.isRequired,
   match: PropTypes.object.isRequired,
   lowering: PropTypes.object.isRequired,
   roles: PropTypes.array,
