@@ -31,12 +31,12 @@ class Register extends Component {
     if (this.props.message) {
       return (
         <Card className='form-signin'>
+          <Card.Header>User Registration</Card.Header>
           <Card.Body>
-            <h5>User Registration</h5>
             <div className='alert alert-success'>
               <strong>Success!</strong> {this.props.message}
             </div>
-            <hr className='border-secondary' />
+            <hr />
             <Row className='h-100'>
               <Col className='d-flex justify-content-center'>
                 <Link className='text-muted text-link' to={'/login'}>
@@ -72,15 +72,15 @@ class Register extends Component {
 
       return (
         <Card className='form-signin'>
+          <Card.Header>User Registration</Card.Header>
           <Card.Body>
-            <h5>User Registration</h5>
             <Form onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
               <Row>
                 <Field name='username' component={renderTextField} label='Username' required={true} sm={6} md={6} lg={6} />
                 <Field name='fullname' component={renderTextField} label='Full Name' required={true} sm={6} md={6} lg={6} />
               </Row>
               <Row>
-                <Field name='email' component={renderTextField} label='Email' required={true} sm={10} md={10} lg={10} />
+                <Field name='email' component={renderTextField} label='Email' required={true} sm={12} md={12} lg={12} />
               </Row>
               <Row>
                 <Field name='password' component={renderTextField} type='password' label='Password' required={true} sm={6} md={6} lg={6} />
@@ -102,9 +102,9 @@ class Register extends Component {
                 </Col>
               </Row>
               <Row className='justify-content-center'>
-                <Col sm='6'>
+                <Col>
                   <div className='d-grid gap-2 pt-2'>
-                    <Button className='w-100' variant='outline-primary' type='submit' disabled={submitting || !valid}>
+                    <Button className='w-100' variant='primary' type='submit' disabled={submitting || !valid}>
                       Register
                     </Button>
                   </div>

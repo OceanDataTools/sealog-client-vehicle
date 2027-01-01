@@ -1,8 +1,10 @@
 import React, { Component } from 'react'
-import { Map, TileLayer, WMSTileLayer, Marker, Polyline, LayersControl, ScaleControl, CircleMarker } from 'react-leaflet'
+import { Map, TileLayer, WMSTileLayer, Marker, Polyline, LayersControl, Rectangle, ScaleControl, CircleMarker } from 'react-leaflet'
 import L from 'leaflet'
 import PropTypes from 'prop-types'
+import BoxHandles from './box_handles'
 import { POSITION_DATASOURCES } from '../client_settings'
+import { themeColor } from '../theme_colors'
 import { TILE_LAYERS, OVERLAY_LAYERS, DEFAULT_LOCATION } from '../map_tilelayers'
 
 const { BaseLayer } = LayersControl
@@ -58,6 +60,29 @@ class TracklineMap extends Component {
     if (prevProps.selectedEvent !== this.props.selectedEvent || prevState.posDataSource !== this.state.posDataSource) {
       this.followEvent()
     }
+
+    if (!prevProps.onBoxChange && this.props.onBoxChange) {
+      this.zoomToBox()
+    } else if (prevProps.box !== this.props.box) {
+      this.followBox()
+    }
+  }
+
+  // Leaves room around the box to make it larger
+  zoomToBox() {
+    if (this.props.box && this.isVisible()) {
+      this.map.leafletElement.fitBounds(this.props.box, { padding: [40, 40] })
+    }
+  }
+
+  // Zooms out when the box doesn't fit in the view
+  followBox() {
+    const { box } = this.props
+    if (box && !this.draggingBox && this.isVisible() && !this.map.leafletElement.getBounds().contains(box)) {
+      const trackline = this.state.tracklines[this.state.posDataSource]
+      const bounds = L.latLngBounds(box)
+      this.map.leafletElement.fitBounds(trackline ? bounds.extend(trackline.polyline.getBounds()) : bounds)
+    }
   }
 
   isVisible() {
@@ -109,6 +134,7 @@ class TracklineMap extends Component {
       this.map.leafletElement.panTo(this.state.tracklines[this.state.posDataSource].polyline.getBounds().getCenter())
       this.map.leafletElement.fitBounds(this.state.tracklines[this.state.posDataSource].polyline.getBounds())
     }
+    this.followBox()
   }
 
   async initTrackline() {
@@ -308,7 +334,7 @@ class TracklineMap extends Component {
 
     for (const datasource of POSITION_DATASOURCES) {
       if (this.state.tracklines[datasource] && !this.state.tracklines[datasource].polyline.isEmpty()) {
-        trackLine = <Polyline color='yellow' positions={this.state.tracklines[datasource].polyline.getLatLngs()} />
+        trackLine = <Polyline color={themeColor('track')} positions={this.state.tracklines[datasource].polyline.getLatLngs()} />
         break
       }
     }
@@ -342,10 +368,33 @@ class TracklineMap extends Component {
             {baseLayers}
             {overLayers}
           </LayersControl>
+          {this.props.box ? (
+            <Rectangle
+              bounds={this.props.box}
+              color={themeColor(this.props.onBoxChange ? 'here' : 'box')}
+              weight={2}
+              dashArray='6 5'
+              fillOpacity={0.06}
+              interactive={false}
+            />
+          ) : null}
           {trackLine}
           {startMarker}
           {endMarker}
           {this.renderMarker(position)}
+          {this.props.box && this.props.onBoxChange ? (
+            <BoxHandles
+              box={this.props.box}
+              onChange={this.props.onBoxChange}
+              onDragStart={() => {
+                this.draggingBox = true
+              }}
+              onDragEnd={() => {
+                this.draggingBox = false
+                this.followBox()
+              }}
+            />
+          ) : null}
         </Map>
         {this.renderNotice(position)}
       </div>
@@ -354,8 +403,10 @@ class TracklineMap extends Component {
 }
 
 TracklineMap.propTypes = {
+  box: PropTypes.array, // The south-west and north-east corners of a box to draw
   events: PropTypes.array.isRequired,
   getPositions: PropTypes.func.isRequired,
+  onBoxChange: PropTypes.func, // Shows handles to change the box
   onSelectEvent: PropTypes.func.isRequired,
   selectedEvent: PropTypes.object
 }

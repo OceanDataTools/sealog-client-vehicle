@@ -9,8 +9,8 @@ const DataCard = ({ name, title, minimizedCards = [], onToggle, sm = 6, md = 4, 
 
   return (
     <Col className={`event-data-col ${minimized ? 'align-self-start' : ''}`} sm={sm} md={md} lg={lg} xl={xl}>
-      <Card className='event-data-card'>
-        <Card.Header className={`event-details ${minimized ? 'border-bottom-0' : ''}`}>
+      <Card className={`event-data-card ${minimized ? 'minimized' : ''}`}>
+        <Card.Header>
           {onToggle ? (
             <Button className='event-data-card-toggle' variant='link' aria-expanded={!minimized} onClick={() => onToggle(name)}>
               {title}

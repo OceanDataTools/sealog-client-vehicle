@@ -37,7 +37,7 @@ export default (state={ lowering: {}, lowerings: [], lowering_message: '', lower
     case FETCH_LOWERINGS:
       const selected_lowering_id = (state.lowering.id) ? state.lowering.id : null;
       const lowering = (selected_lowering_id) ? action.payload.find((lowering) => lowering.id === selected_lowering_id) : {};
-      return { ...state, lowering: lowering, lowerings: action.payload };
+      return { ...state, lowering: lowering || {}, lowerings: action.payload };
   }
   return state;
 }

@@ -104,7 +104,7 @@ class ImportEventTemplatesModal extends Component {
 
     return (
       <Modal show={show} onExit={handleExit} onHide={this.quitImport}>
-        <Modal.Header className='bg-light' closeButton>
+        <Modal.Header closeButton>
           <Modal.Title>Import Event Templates</Modal.Title>
         </Modal.Header>
 

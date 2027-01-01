@@ -41,7 +41,7 @@ export default (state={ event_template: {}, event_templates: [], event_template_
 
     case FETCH_EVENT_TEMPLATES:
       const selected_event_template_id = (state.event_template.id) ? state.event_template.id : null;
-      const event_template = (selected_event_template_id) ? action.payload.find((event_template) => event_template.id === selected_event_template_id) : {};
+      const event_template = (selected_event_template_id) ? action.payload.find((event_template) => event_template.id === selected_event_template_id) || {} : {};
       return { ...state, event_template: event_template, event_templates: action.payload };
   }
   return state;

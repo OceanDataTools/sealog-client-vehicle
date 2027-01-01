@@ -1,0 +1,331 @@
+// Pages with a list of records beside the form for the chosen one
+
+.record-page {
+  display: grid;
+  gap: .75rem;
+  padding: $gap .25rem 0;
+
+  &.form-only { max-width: 760px; margin: 0 auto; }
+}
+// The title bar of the list and the form
+.record-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .15rem $gap;
+  min-height: 1.5rem;
+
+  > :first-child { white-space: nowrap; }
+}
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .15rem;
+  margin-left: auto;
+
+  .btn.btn { @include bar-button; }
+  .form-control {
+    width: 180px;
+    height: 1.5rem;
+    min-height: 0;
+    margin-right: .25rem;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+.record-delete { margin-left: .75rem; }
+// The search box makes room for the buttons
+.record-list .record-actions {
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: min(100%, 23rem);
+
+  .form-control { flex: 1 1 5rem; width: auto; min-width: 5rem; max-width: 180px; }
+}
+
+// The list
+.record-rows { max-height: 45vh; overflow-y: auto; container-type: inline-size; }
+.record-columns,
+.record-row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 0 .75rem;
+  width: 100%;
+  padding: .2rem $gap;
+  text-align: left;
+
+  > span { @include truncate; }
+}
+.record-columns { position: sticky; top: 0; z-index: 1; background: $gray-700; @include small-label; }
+.record-row {
+  font-size: .875rem;
+  border: 0;
+  border-top: 1px solid $hairline;
+  color: $gray-300;
+  background: transparent;
+
+  > :first-child { font-weight: 700; color: $primary; }
+  svg { margin-left: .25rem; color: $gray-400; }
+  @include hover-tint;
+  &.hidden-record > span { opacity: .6; }
+  &.active { @include current-row; > :first-child { color: $warning; } }
+}
+.record-group {
+  padding: .35rem $gap .2rem;
+  font-size: .85rem;
+  color: $gray-400;
+  background: $gray-800;
+  border-top: 1px solid $hairline;
+
+  b { color: $gray-300; }
+}
+@container (max-width: 560px) {
+  .record-columns,
+  .record-row {
+    grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1.1fr);
+
+    > .optional-column { display: none; }
+  }
+}
+
+.template-rows .record-columns,
+.template-rows .record-row { grid-template-columns: repeat(2, minmax(0, 1.2fr)) minmax(0, 1fr); }
+.user-rows .record-columns,
+.user-rows .record-row { grid-template-columns: 10rem minmax(0, 1fr) minmax(0, 1.4fr) 5.5rem; }
+.vocabulary-rows .record-columns,
+.vocabulary-rows .record-row { grid-template-columns: 6.5rem minmax(0, 1fr) 7rem 6rem; }
+.sequence-rows .record-columns,
+.sequence-rows .record-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 6.5rem minmax(0, 1fr); }
+@container (max-width: 760px) {
+  .sequence-rows .record-columns,
+  .sequence-rows .record-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 6.5rem; }
+  .sequence-rows .optional-column { display: none; }
+}
+@container (max-width: 560px) {
+  .template-rows .record-columns,
+  .template-rows .record-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .user-rows .record-columns,
+  .user-rows .record-row { grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1.2fr); }
+  .vocabulary-rows .record-columns,
+  .vocabulary-rows .record-row { grid-template-columns: 5rem minmax(0, 1fr) 6rem; }
+  .sequence-rows .record-columns,
+  .sequence-rows .record-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr); }
+  .sequence-rows .wide-column { display: none; }
+}
+// The color of a template's button
+.color-swatch {
+  display: inline-block;
+  width: .8rem;
+  height: .8rem;
+  margin-right: .25rem;
+  vertical-align: -.1rem;
+  background: var(--bs-btn-bg);
+  border: 1px solid var(--bs-btn-border-color);
+  border-radius: $radius;
+}
+// A word after the name of a record. As a block, the line through a disabled one doesn't cross it.
+.record-tag { display: inline-block; margin-left: .35rem; font-size: .75rem; font-weight: 400; color: $gray-400; }
+.record-notice .alert { margin: $gap; }
+.record-note {
+  padding: .35rem $gap;
+  font-size: .8rem;
+  color: $gray-400;
+  border-top: 1px solid $hairline;
+}
+
+// The form, with its buttons always in view
+.record-form {
+  min-width: 0;
+  scroll-margin-top: 3.5rem;
+
+  > .card { overflow: visible; }
+  .card-footer {
+    position: sticky;
+    bottom: $footer-height;
+    z-index: 2;
+    padding: .35rem $gap;
+    background: $gray-700;
+    border-top: 1px solid $hairline;
+
+    .alert { margin: 0 0 .35rem; padding: .25rem $gap; }
+  }
+}
+.record-form-fields > .card-body { padding: $gap; }
+.record-form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $gap;
+
+  > .btn:first-child:nth-last-child(2) { margin-left: auto; }
+}
+.record-tabs { flex: none; padding: $gap $gap 0; }
+.noted-switch {
+  align-items: baseline;
+  margin-bottom: $gap;
+
+  .form-check-label { font-weight: 700; }
+}
+.noted-switch-note { padding-left: 0; font-size: .8rem; color: $gray-400; }
+// The terms of a vocabulary: only their list scrolls
+.term-body > :not(.term-list) { flex: none; margin-bottom: $gap; }
+.term-body > .title-bar { gap: $gap; .btn { flex: none; } }
+.term-modes {
+  .form-check { margin: 0 0 0 .75rem; }
+  .form-text { display: block; margin: 0; }
+}
+.term-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem $gap;
+
+  > * { flex: none; margin: 0; }
+  > .form-control { flex: 1 1 9rem; max-width: 20rem; }
+  > .form-select { width: 11rem; }
+  .btn { @include bar-button; }
+}
+.term-views {
+  display: inline-flex;
+  gap: .15rem;
+
+  button {
+    height: 1.5rem;
+    padding: 0 .5rem;
+    font-size: .85rem;
+    border: 1px solid transparent;
+    border-radius: $radius;
+    color: $primary;
+    background: transparent;
+    @include hover-tint;
+
+    &.active { @include selected; }
+  }
+}
+.term-list { max-height: 60vh; overflow-y: auto; }
+.term-table.table {
+  margin: 0;
+  table-layout: fixed;
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    width: auto;
+    background: $gray-700;
+    @include small-label;
+  }
+  th:first-child { width: 4rem; }
+  .term-code-column { width: 30%; }
+  &.is-local {
+    th:first-child { width: 2rem; }
+    th:nth-child(2) { width: 4rem; }
+    th:last-child { width: 2.5rem; }
+  }
+  tr.selected > td { box-shadow: none; background: rgba($warning, .1); }
+  .hidden-term {
+    > td,
+    .term-definition { color: $gray-500; }
+    .text-muted { color: $gray-500 !important; }
+  }
+}
+.term-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 $gap;
+  min-height: 1.5rem;
+
+  .form-check { margin: 0 0 0 .6rem; }
+  .btn { @include bar-button; }
+}
+.record-form-buttons .pagination { padding: 0; }
+.term-definition { font-size: .8rem; color: $gray-400; .btn { font-size: .8rem; } }
+.term-code { font-size: .8rem; overflow-wrap: anywhere; }
+.term-action.btn { @include bar-button; padding: 0 .25rem; }
+
+// Choices with what they mean beside them
+.described-choices {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: .15rem 1rem;
+}
+.choice-description { font-size: .8rem; color: $gray-400; }
+
+.record-files { margin-bottom: $gap; > div { padding-left: $gap; } }
+
+@include side-by-side {
+  // Both fill the window, and scroll by themselves
+  .record-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    @include fill-window(16px);
+
+    &,
+    &.form-only { @include ends-at-footer; }
+    &.form-only { grid-template-columns: minmax(0, 1fr); }
+    > * { min-height: 0; }
+    &.wide-form { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  }
+  .record-list,
+  .record-form > .card { height: 100%; }
+  .record-rows { flex: 1 1 0; max-height: none; }
+  .record-form {
+    > .card { display: flex; flex-direction: column; }
+    .card-footer { position: static; }
+  }
+  .record-form-fields {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+
+    > .card-body { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+    > .term-body { display: flex; flex-direction: column; }
+  }
+  .term-list { flex: 1 1 12rem; min-height: 12rem; max-height: none; }
+}
+
+// The Tasks page
+.tasks {
+  display: grid;
+  gap: .75rem;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: $gap .25rem 0;
+}
+.task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: $gap;
+  border-top: 1px solid $hairline;
+
+  .btn { flex: none; }
+}
+.task-description { font-size: .85rem; color: $gray-400; }
+.danger-tasks {
+  border-color: rgba($danger, .6);
+
+  .card-header { color: $danger; }
+}
+
+// Sequences
+.format-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .25rem;
+  margin: .25rem 0 $gap;
+
+  .btn { @include bar-button; padding-right: .2rem; padding-left: .2rem; }
+  .form-select { width: auto; padding-right: 1.6rem; background-position: right .4rem center; }
+  .form-label { display: flex; align-items: center; gap: .25rem; margin: 0 0 0 .25rem; }
+}
+.sequence-counters {
+  margin-top: $gap;
+  padding-top: $gap;
+  border-top: 1px solid $hairline;
+}

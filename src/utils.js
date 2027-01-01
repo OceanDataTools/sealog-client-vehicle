@@ -94,6 +94,47 @@ export const connectWSClient = async (client, subscriptions, { maxRetries = 3, b
 }
 
 // Combines the free-text search filter with the Hide-ASNAP toggle so both apply together (AND), not one overriding the other.
+const eventFilterKey = (page) => `sealogEventFilter_${page}`
+
+// The event filter a page had before it was reloaded. Kept per browser tab, so that an old
+// filter doesn't hide events the next time someone opens Sealog.
+export const savedEventFilter = (page) => {
+  try {
+    const filter = JSON.parse(sessionStorage.getItem(eventFilterKey(page)))
+    return filter && typeof filter === 'object' ? filter : {}
+  } catch {
+    return {}
+  }
+}
+
+export const saveEventFilter = (page, filter) => {
+  try {
+    sessionStorage.setItem(eventFilterKey(page), JSON.stringify(filter))
+  } catch {
+    // Storage is unavailable, the filter lasts until the page is reloaded
+  }
+}
+
+const hideASNAPKey = (page) => `sealogHideASNAP_${page}`
+
+// Whether a page hid the ASNAP events before it was reloaded, kept like the event filter
+export const savedHideASNAP = (page, defaultValue) => {
+  try {
+    const saved = sessionStorage.getItem(hideASNAPKey(page))
+    return saved === null ? defaultValue : saved === 'true'
+  } catch {
+    return defaultValue
+  }
+}
+
+export const saveHideASNAP = (page, hideASNAP) => {
+  try {
+    sessionStorage.setItem(hideASNAPKey(page), String(hideASNAP))
+  } catch {
+    // Storage is unavailable, the choice lasts until the page is reloaded
+  }
+}
+
 export const combineFulltextFilter = (fulltext, hideASNAP) => {
   const terms = []
   if (hideASNAP) terms.push('!ASNAP')
@@ -126,51 +167,10 @@ export const generateRandomCharacters = (length) => {
   return result
 }
 
-export const highchartsTheme = {
-  colors: ['#2A9FD6', '#77B300', '#9933CC', '#FF8800', '#CC0000'],
-  chart: {
-    backgroundColor: '#262626',
-    plotBorderColor: '#555555'
-  },
-  xAxis: {
-    gridLineColor: '#555555',
-    labels: {
-      style: {
-        color: '#E0E0E3'
-      }
-    },
-    lineColor: '#555555',
-    minorGridLineColor: '#505053',
-    tickColor: '#555555',
-    title: {
-      style: {
-        color: '#A0A0A3'
-      }
-    }
-  },
-  yAxis: {
-    gridLineColor: '#555555',
-    labels: {
-      style: {
-        color: '#E0E0E3'
-      }
-    },
-    lineColor: '#555555',
-    minorGridLineColor: '#505053',
-    tickColor: '#555555',
-    tickWidth: 1,
-    title: {
-      style: {
-        color: '#A0A0A3'
-      }
-    }
-  },
-  navigation: {
-    buttonOptions: {
-      symbolStroke: '#555555',
-      theme: {
-        fill: '#222222'
-      }
-    }
-  }
+// The lowering that an event filter's times were filled in from, if any
+export const filteredLowering = ({ startTS, stopTS }, lowerings = []) => {
+  const seconds = (time) => Math.floor(new Date(time).getTime() / 1000)
+  return startTS && stopTS
+    ? lowerings.find(({ start_ts, stop_ts }) => seconds(start_ts) === seconds(startTS) && seconds(stop_ts) === seconds(stopTS))
+    : undefined
 }

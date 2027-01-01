@@ -11,7 +11,7 @@ class EventErrorToast extends Component {
 
   render() {
     return (
-      <ToastContainer position='top-end' containerPosition='fixed' className='p-3' style={{ zIndex: 1100 }}>
+      <ToastContainer position='top-end' containerPosition='fixed'>
         <Toast
           key={this.props.event_error_id}
           show={Boolean(this.props.event_error)}

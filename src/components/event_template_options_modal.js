@@ -804,7 +804,7 @@ class EventTemplateOptionsModal extends Component {
       return (
         <Modal size='md' show={show} onHide={this.handleFormHide}>
           <form onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
-            <Modal.Header className='bg-light' closeButton>
+            <Modal.Header closeButton>
               <Modal.Title>{eventTemplate.event_value}</Modal.Title>
             </Modal.Header>
 
@@ -823,7 +823,7 @@ class EventTemplateOptionsModal extends Component {
                 validate={eventTemplate.event_free_text_required ? required : undefined}
                 rows={2}
               />
-              Attachments
+              <Form.Label>Attachments</Form.Label>
               <FilePond
                 ref={(ref) => (this.pond = ref)}
                 allowMultiple={true}

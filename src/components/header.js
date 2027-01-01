@@ -43,13 +43,9 @@ class Header extends Component {
     }
   }
 
-  renderEventLoggingOptions() {
-    if (this.props.authenticated && !DISABLE_EVENT_LOGGING) {
-      return (
-        <Nav.Link onClick={this.props.gotoCruiseMenu}>
-          Review {_Cruises_}/{_Lowerings_}
-        </Nav.Link>
-      )
+  renderReviewLink() {
+    if (this.props.authenticated) {
+      return <Nav.Link onClick={this.props.gotoCruiseMenu}>Review {_Lowerings_}</Nav.Link>
     }
   }
 
@@ -153,7 +149,7 @@ class Header extends Component {
   }
 
   handleLogout() {
-    this.props.logout()
+    this.props.gotoLogout()
   }
 
   handleSwitchToGuest() {
@@ -162,14 +158,14 @@ class Header extends Component {
 
   render() {
     return (
-      <Navbar collapseOnSelect expand='md' variant='dark'>
+      <Navbar className='site-header' collapseOnSelect expand='md' variant='dark'>
         <Navbar.Brand className='ms-4 clickable' onClick={this.props.gotoHome}>
           {HEADER_TITLE}
         </Navbar.Brand>
         <Navbar.Toggle aria-controls='responsive-navbar-nav' />
         <Navbar.Collapse id='responsive-navbar-nav' className='justify-content-end'>
           <Nav>
-            {this.renderEventLoggingOptions()}
+            {this.renderReviewLink()}
             {this.renderSystemManagerDropdown()}
             {this.renderUserDropdown()}
           </Nav>
@@ -193,7 +189,7 @@ Header.propTypes = {
   gotoUsers: PropTypes.func.isRequired,
   gotoSequences: PropTypes.func.isRequired,
   gotoVocabularies: PropTypes.func.isRequired,
-  logout: PropTypes.func.isRequired,
+  gotoLogout: PropTypes.func.isRequired,
   roles: PropTypes.array,
   switch2Guest: PropTypes.func.isRequired,
   updateProfileState: PropTypes.func.isRequired

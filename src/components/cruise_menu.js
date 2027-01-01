@@ -1,18 +1,74 @@
 import React, { Component } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { connect } from 'react-redux'
-import { Accordion, Card, Col, Row } from 'react-bootstrap'
+import { Button, Card, FormControl, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import moment from 'moment'
 import PropTypes from 'prop-types'
-import ExportDropdown from './export_dropdown'
-import ReviewDropdown from './review_dropdown'
 import CopyCruiseToClipboard from './copy_cruise_to_clipboard'
 import CopyLoweringToClipboard from './copy_lowering_to_clipboard'
-import { MAIN_SCREEN_HEADER, MAIN_SCREEN_TXT } from '../client_settings'
+import CruiseMenuHelp, { shouldShowHelp } from './cruise_menu_help'
+import ExpandableText from './expandable_text'
+import ExportDropdown from './export_dropdown'
 import { handle_cruise_file_download, handle_lowering_file_download } from '../api'
 import { ABORT_MILESTONE } from '../milestones'
-import { _Cruise_, _cruises_, _Lowering_, _Lowerings_ } from '../vocab'
+import { savedSelection, saveSelection } from '../review_selection'
+import { _cruise_, _Cruise_, _Cruises_, _cruises_, _lowering_, _Lowering_, _lowerings_ } from '../vocab'
 import * as mapDispatchToProps from '../actions'
+
+const formatDuration = (start, stop, format = 'd [days] h [hours] m [minutes]') =>
+  moment.duration(moment.utc(stop).diff(moment.utc(start))).format(format)
+
+const formatDepth = (depth) => `${Math.round(depth).toLocaleString('en-US')} m`
+
+const yearOf = (cruise) => moment.utc(cruise.start_ts).format('YYYY')
+
+const contains = (text, search) => !!text && text.toLowerCase().includes(search)
+
+// A tile with names and values, leaving out what isn't known
+const Facts = ({ facts }) => (
+  <Card className='event-data-card review-facts'>
+    <Card.Body>
+      {facts
+        .filter(([, value]) => value)
+        .map(([name, value]) => (
+          <div key={name} className='review-fact'>
+            <span className='data-name'>{name}</span>
+            <span className='review-fact-value'>{value}</span>
+          </div>
+        ))}
+    </Card.Body>
+  </Card>
+)
+
+Facts.propTypes = {
+  facts: PropTypes.array.isRequired
+}
+
+const Files = ({ files, onDownload }) =>
+  files && files.length ? (
+    <div className='review-files'>
+      <span className='small-label'>Files</span>
+      {files.map((file) => (
+        <Button key={file} variant='link' size='sm' onClick={() => onDownload(file)}>
+          {file}
+        </Button>
+      ))}
+    </div>
+  ) : null
+
+Files.propTypes = {
+  files: PropTypes.array,
+  onDownload: PropTypes.func.isRequired
+}
+
+// The number of lowerings of the current cruise to show at first
+const SHOWN_LOWERINGS = 8
+
+const newestFirst = (a, b) => (a.start_ts < b.start_ts ? 1 : -1)
+
+const isNow = ({ start_ts, stop_ts }, now) => now >= start_ts && now <= stop_ts
+
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 
 class CruiseMenu extends Component {
   constructor(props) {
@@ -20,639 +76,374 @@ class CruiseMenu extends Component {
 
     this.state = {
       fetching: true,
-      years: null,
-      activeYear: this.props.cruise.start_ts ? moment.utc(this.props.cruise.start_ts).format('YYYY') : null,
-      yearCruises: null,
-      activeCruise: this.props.cruise.id ? this.props.cruise : null,
-      cruiseLowerings: null,
-      activeLowering: this.props.lowering.id ? this.props.lowering : null
+      selection: savedSelection() || {},
+      openYear: undefined,
+      cruiseDetails: null,
+      showAll: false,
+      search: '',
+      showHelp: shouldShowHelp()
     }
-
-    this.handleYearSelect = this.handleYearSelect.bind(this)
-    this.handleCruiseSelect = this.handleCruiseSelect.bind(this)
-    this.handleLoweringSelect = this.handleLoweringSelect.bind(this)
   }
 
-  componentDidMount() {
-    this.props.fetchCruises()
-    this.props.fetchLowerings()
-    this.setState({ fetching: false })
-  }
-
-  componentDidUpdate(prevProps, prevState) {
-    if (this.state.years !== prevState.years && this.state.years.size > 0) {
-      this.buildCruiseList()
-    }
-
-    if (this.props.cruises !== prevProps.cruises && this.props.cruises.length > 0) {
-      this.buildYearList()
-      const currentCruise = this.findCurrentCruise()
-
-      currentCruise ? this.buildLoweringList() : null
-
-      this.setState({
-        activeYear: currentCruise ? moment.utc(currentCruise.start_ts).format('YYYY') : null,
-        activeCruise: currentCruise ? currentCruise : null,
-        activeLowering: null
-      })
-    }
-
-    if (this.state.activeYear !== prevState.activeYear && prevState.activeYear !== null) {
-      this.setState({ activeCruise: null, activeLowering: null })
-    }
-
-    if (this.props.cruise !== prevProps.cruise && this.props.cruise.id) {
-      this.setState({ activeYear: moment.utc(this.props.cruise.start_ts).format('YYYY'), activeCruise: this.props.cruise })
-    }
-
-    if (this.props.lowerings !== prevProps.lowerings && this.props.lowerings.length > 0) {
-      const currentCruise = this.findCurrentCruise()
-
-      if (this.state.activeCruise === currentCruise && this.state.activeLowering === null) {
-        const cruiseLowerings = currentCruise
-          ? this.props.lowerings.filter((lowering) => {
-              return moment.utc(lowering.start_ts).isBetween(moment.utc(currentCruise.start_ts), moment.utc(currentCruise.stop_ts))
-            })
-          : []
-
-        this.setState({
-          activeLowering:
-            cruiseLowerings.length > 0
-              ? this.props.lowerings.find((lowering) => lowering.lowering_id == cruiseLowerings[0].lowering_id)
-              : null
-        })
-      }
-    }
-
-    if (this.state.activeCruise !== prevState.activeCruise && this.props.lowerings.length > 0) {
-      this.buildLoweringList()
-      this.setState({ activeLowering: null })
-    }
-
-    if (this.props.lowering !== prevProps.lowering && this.props.lowering.id) {
-      this.setState({ activeLowering: this.props.lowering })
-    }
-
-    if (this.state.cruiseLowerings !== prevState.cruiseLowerings) {
-      // if the active cruise was selected, set the active lowering to the most recent lowering
-      const currentCruise = this.findCurrentCruise()
-
-      this.setState({
-        activeLowering:
-          this.state.activeCruise == currentCruise && this.state.cruiseLowerings.length > 0
-            ? this.props.lowerings.find((lowering) => lowering.lowering_id == this.state.cruiseLowerings[0].lowering_id)
-            : null
+  async componentDidMount() {
+    await Promise.all([this.props.fetchCruises(), this.props.fetchLowerings()])
+    if (!this.unmounted) {
+      this.setState({ fetching: false }, () => {
+        const row = document.querySelector('.dive.active')
+        row && row.scrollIntoView({ block: 'nearest' })
       })
     }
   }
 
-  findCurrentCruise() {
-    if (!this.props.cruises) return null
-    const now = moment.utc()
-    return this.props.cruises.find((cruise) => now.isBetween(moment.utc(cruise.start_ts), moment.utc(cruise.stop_ts))) || null
+  componentWillUnmount() {
+    this.unmounted = true
   }
 
-  handleYearSelect(activeYear) {
-    this.setState({ activeYear })
+  cruiseLowerings(cruise) {
+    return this.props.lowerings
+      .filter((lowering) => lowering.start_ts >= cruise.start_ts && lowering.start_ts <= cruise.stop_ts)
+      .sort(newestFirst)
   }
 
-  handleCruiseSelect(id) {
-    if (this.state.activeCruise === null || (this.state.activeCruise && this.state.activeCruise.id !== id)) {
-      window.scrollTo(0, 0)
-      const activeCruise = this.props.cruises.find((cruise) => cruise.id === id)
-      this.setState({ activeCruise })
+  select(changes) {
+    const selection = { ...this.state.selection, ...changes }
+    saveSelection(selection)
+    this.setState({ selection })
+  }
+
+  toggleLowering({ id }) {
+    const { loweringID, open } = this.state.selection
+    this.select({ loweringID: id, open: !(loweringID === id && open) })
+  }
+
+  openReview(goto, { id }) {
+    const { loweringID, open } = this.state.selection
+    this.select({ loweringID: id, open: loweringID === id && !!open })
+    goto(id)
+  }
+
+  // The previous cruise that is open: the one last opened, or the one of the last visited lowering
+  openCruiseID(cruises) {
+    const { cruiseID, loweringID } = this.state.selection
+    if (cruiseID !== undefined) {
+      return cruiseID
     }
+    const lowering = this.props.lowerings.find(({ id }) => id === loweringID)
+    const cruise = lowering && cruises.find(({ start_ts, stop_ts }) => lowering.start_ts >= start_ts && lowering.start_ts <= stop_ts)
+    return cruise ? cruise.id : null
   }
 
-  handleLoweringSelect(id) {
-    if (this.state.activeLowering === null || (this.state.activeLowering && this.state.activeLowering.id !== id)) {
-      window.scrollTo(0, 0)
-      const activeLowering = this.props.lowerings.find((lowering) => lowering.id === id)
-      this.setState({ activeLowering: activeLowering })
-    }
-  }
+  renderLoweringDetails(lowering) {
+    const { lowering_description, lowering_files, milestones, stats } = lowering.lowering_additional_meta
+    const aborted = milestones && milestones[ABORT_MILESTONE.name]
+    const [north, east, south, west] = (stats && stats.bounding_box) || []
 
-  renderCruiseFiles(files) {
-    let output = files.map((file, index) => {
-      return (
-        <div className='pl-2' key={`file_${index}`}>
-          <a className='text-decoration-none' href='#' onClick={() => handle_cruise_file_download(file, this.state.activeCruise.id)}>
-            {file}
-          </a>
-        </div>
-      )
-    })
-    return <div>{output}</div>
-  }
-
-  renderLoweringFiles(files) {
-    let output = files.map((file, index) => {
-      return (
-        <div className='pl-2' key={`file_${index}`}>
-          <a className='text-decoration-none' href='#' onClick={() => handle_lowering_file_download(file, this.state.activeLowering.id)}>
-            {file}
-          </a>
-        </div>
-      )
-    })
-    return <div>{output}</div>
-  }
-
-  renderCruiseCard() {
-    if (this.state.activeCruise) {
-      let cruiseStartTime = moment.utc(this.state.activeCruise.start_ts)
-      let cruiseStopTime = moment.utc(this.state.activeCruise.stop_ts)
-      let cruiseDurationValue = cruiseStopTime.diff(cruiseStartTime)
-
-      let cruiseFiles =
-        this.state.activeCruise.cruise_additional_meta.cruise_files &&
-        this.state.activeCruise.cruise_additional_meta.cruise_files.length > 0 ? (
-          <div>
-            <strong>Files:</strong>
-            {this.renderCruiseFiles(this.state.activeCruise.cruise_additional_meta.cruise_files)}
+    return (
+      <div className='review-details'>
+        <Facts
+          facts={[
+            ['Started', moment.utc(lowering.start_ts).format('YYYY-MM-DD HH:mm')],
+            ['Aborted', aborted && moment.utc(aborted).format('YYYY-MM-DD HH:mm')],
+            ['Ended', !isNow(lowering, this.now) && moment.utc(lowering.stop_ts).format('YYYY-MM-DD HH:mm')],
+            ['Location', lowering.lowering_location],
+            ['Max depth', stats && stats.max_depth && formatDepth(stats.max_depth)],
+            ['North-east corner', north !== undefined && `${north}, ${east}`],
+            ['South-west corner', south !== undefined && `${south}, ${west}`]
+          ]}
+        />
+        <div className='review-text'>
+          <div className='review-actions'>
+            <CopyLoweringToClipboard lowering={lowering} />
+            <ExportDropdown
+              id='dropdown-download'
+              disabled={false}
+              hideASNAP={false}
+              eventFilter={{}}
+              loweringID={lowering.id}
+              prefix={lowering.lowering_id}
+            />
           </div>
-        ) : null
-
-      let cruiseName = this.state.activeCruise.cruise_additional_meta.cruise_name ? (
-        <span>
-          <strong>{_Cruise_} Name:</strong> {this.state.activeCruise.cruise_additional_meta.cruise_name}
-          <br />
-        </span>
-      ) : null
-      let cruiseDescription = this.state.activeCruise.cruise_additional_meta.cruise_description ? (
-        <p className='text-justify' style={{ whiteSpace: 'pre-wrap' }}>
-          <strong>Description:</strong> {this.state.activeCruise.cruise_additional_meta.cruise_description}
-        </p>
-      ) : null
-      let cruiseVessel = (
-        <span>
-          <strong>Vessel:</strong> {this.state.activeCruise.cruise_additional_meta.cruise_vessel}
-          <br />
-        </span>
-      )
-      let cruiseLocation = this.state.activeCruise.cruise_location ? (
-        <span>
-          <strong>Location:</strong> {this.state.activeCruise.cruise_location}
-          <br />
-        </span>
-      ) : null
-      let cruisePorts = this.state.activeCruise.cruise_additional_meta.cruise_departure_location ? (
-        <span>
-          <strong>Ports:</strong> {this.state.activeCruise.cruise_additional_meta.cruise_departure_location}{' '}
-          <FontAwesomeIcon icon='arrow-right' fixedWidth /> {this.state.activeCruise.cruise_additional_meta.cruise_arrival_location}
-          <br />
-        </span>
-      ) : null
-      let cruiseDates = (
-        <span>
-          <strong>Dates:</strong> {cruiseStartTime.format('YYYY/MM/DD')} <FontAwesomeIcon icon='arrow-right' fixedWidth />{' '}
-          {cruiseStopTime.format('YYYY/MM/DD')}
-          <br />
-        </span>
-      )
-      let cruisePi = (
-        <span>
-          <strong>Chief Scientist:</strong> {this.state.activeCruise.cruise_additional_meta.cruise_pi}
-          <br />
-        </span>
-      )
-
-      let cruiseDuration = (
-        <span>
-          <strong>Duration:</strong> {moment.duration(cruiseDurationValue).format('d [days] h [hours] m [minutes]')}
-          <br />
-        </span>
-      )
-
-      let cruiseLowerings = this.props.lowerings.filter((lowering) =>
-        moment.utc(lowering.start_ts).isBetween(cruiseStartTime, cruiseStopTime)
-      )
-
-      cruiseLowerings.reverse()
-
-      let lowerings =
-        cruiseLowerings.length > 0
-          ? cruiseLowerings.map((lowering) => {
-              return (
-                <Col
-                  key={`select_${lowering.id}`}
-                  className={
-                    (this.state.activeLowering && lowering.id === this.state.activeLowering.id
-                      ? 'text-warning ms-2'
-                      : 'text-primary ms-2') + ' clickable'
-                  }
-                  onClick={() => this.handleLoweringSelect(lowering.id)}
-                >
-                  {lowering.lowering_id}
-                </Col>
-              )
-            })
-          : null
-
-      return (
-        <Card className='border-secondary' key={`cruise_${this.state.activeCruise.cruise_id}`}>
-          <Card.Header>
-            {_Cruise_}:<span className='text-warning'> {this.state.activeCruise.cruise_id}</span>
-            <div className='float-end'>
-              <CopyCruiseToClipboard className='ps-1' cruise={this.state.activeCruise} />
-            </div>
-          </Card.Header>
-          <Card.Body>
-            {cruiseName}
-            {cruisePi}
-            {cruiseLocation}
-            {cruiseVessel}
-            {cruisePorts}
-            {cruiseDates}
-            {cruiseDuration}
-            {cruiseLowerings && cruiseLowerings.length > 0 ? (
-              <div>
-                <strong>{_Lowerings_}:</strong>
-                <Row>{lowerings}</Row>
-              </div>
-            ) : null}
-            <br />
-            {cruiseDescription}
-            {cruiseFiles}
-          </Card.Body>
-        </Card>
-      )
-    }
+          {lowering_description ? (
+            <ExpandableText>{lowering_description}</ExpandableText>
+          ) : (
+            <span className='review-item-info'>No description</span>
+          )}
+          <Files files={lowering_files} onDownload={(file) => handle_lowering_file_download(file, lowering.id)} />
+        </div>
+      </div>
+    )
   }
 
-  renderLoweringCard() {
-    if (this.state.activeLowering) {
-      let loweringStartTime = moment.utc(this.state.activeLowering.start_ts)
-      let loweringStopTime = moment.utc(this.state.activeLowering.stop_ts)
-      let loweringAbortTime =
-        this.state.activeLowering.lowering_additional_meta.milestones &&
-        this.state.activeLowering.lowering_additional_meta.milestones[ABORT_MILESTONE.name]
-          ? moment.utc(this.state.activeLowering.lowering_additional_meta.milestones[ABORT_MILESTONE.name])
-          : null
+  renderLowering(lowering) {
+    const { loweringID, open } = this.state.selection
+    const active = lowering.id === loweringID
+    const { max_depth } = lowering.lowering_additional_meta.stats || {}
 
-      let deck2DeckDurationValue = loweringStopTime.diff(loweringStartTime)
-
-      let loweringDescription = this.state.activeLowering.lowering_additional_meta.lowering_description ? (
-        <p className='text-justify' style={{ whiteSpace: 'pre-wrap' }}>
-          <strong>Description:</strong> {this.state.activeLowering.lowering_additional_meta.lowering_description}
-        </p>
-      ) : null
-      let loweringLocation = this.state.activeLowering.lowering_location ? (
-        <span>
-          <strong>Location:</strong> {this.state.activeLowering.lowering_location}
-          <br />
-        </span>
-      ) : null
-      let loweringStarted = (
-        <span>
-          <strong>Started:</strong> {loweringStartTime.format('YYYY-MM-DD HH:mm')}
-          <br />
-        </span>
-      )
-      let loweringDeck2DeckDuration = deck2DeckDurationValue ? (
-        <span>
-          <strong>Duration:</strong> {moment.duration(deck2DeckDurationValue).format('d [days] h [hours] m [minutes]')}
-          <br />
-        </span>
-      ) : null
-      let loweringAborted = loweringAbortTime ? (
-        <span>
-          <strong>Aborted:</strong> {loweringAbortTime.format('YYYY-MM-DD HH:mm')}
-          <br />
-        </span>
-      ) : null
-
-      let loweringMaxDepth =
-        this.state.activeLowering.lowering_additional_meta.stats && this.state.activeLowering.lowering_additional_meta.stats.max_depth ? (
-          <span>
-            <strong>Max Depth:</strong> {this.state.activeLowering.lowering_additional_meta.stats.max_depth}
-            <br />
-          </span>
-        ) : null
-      let loweringBoundingBox =
-        this.state.activeLowering.lowering_additional_meta.stats &&
-        this.state.activeLowering.lowering_additional_meta.stats.bounding_box ? (
-          <span>
-            <strong>Bounding Box:</strong> {this.state.activeLowering.lowering_additional_meta.stats.bounding_box.join(', ')}
-            <br />
-          </span>
-        ) : null
-
-      let loweringFiles =
-        this.state.activeLowering.lowering_additional_meta.lowering_files &&
-        this.state.activeLowering.lowering_additional_meta.lowering_files.length > 0 ? (
-          <div>
-            <strong>Files:</strong>
-            {this.renderLoweringFiles(this.state.activeLowering.lowering_additional_meta.lowering_files)}
-          </div>
-        ) : null
-
-      return (
-        <Card className='border-secondary' key={`lowering_card`}>
-          <Card.Header>
-            {_Lowering_}:<span className='text-warning'> {this.state.activeLowering.lowering_id}</span>
-            <span className='float-end'>
-              <ReviewDropdown id='dropdown-review' className='pe-3' loweringID={this.state.activeLowering.id} />
-              <CopyLoweringToClipboard lowering={this.state.activeLowering} />
-              <ExportDropdown
-                id='dropdown-download'
-                disabled={false}
-                hideASNAP={false}
-                eventFilter={{}}
-                loweringID={this.state.activeLowering.id}
-                prefix={this.state.activeLowering.lowering_id}
-              />
+    return (
+      <div key={lowering.id} className={`dive ${active ? 'active' : ''}`}>
+        <div className='dive-row'>
+          <button type='button' className='dive-toggle' aria-expanded={active && !!open} onClick={() => this.toggleLowering(lowering)}>
+            <span className='review-item-id'>
+              <FontAwesomeIcon icon={active && open ? 'chevron-down' : 'chevron-right'} fixedWidth /> {lowering.lowering_id}
             </span>
-          </Card.Header>
-          <Card.Body>
-            {loweringStarted}
-            {loweringAborted}
-            {loweringDeck2DeckDuration}
-            {loweringLocation}
-            {loweringMaxDepth}
-            {loweringBoundingBox}
-            <br />
-            {loweringDescription}
-            {loweringFiles}
-          </Card.Body>
-        </Card>
-      )
-    }
-  }
-
-  buildYearList() {
-    const years = new Set(
-      this.props.cruises.map((cruise) => {
-        return moment.utc(cruise.start_ts).format('YYYY')
-      })
+            <span>{moment.utc(lowering.start_ts).format('YYYY-MM-DD HH:mm')}</span>
+            <span>{isNow(lowering, this.now) ? 'In progress' : formatDuration(lowering.start_ts, lowering.stop_ts, 'd[d] h[h] m[m]')}</span>
+            <span className='dive-depth'>{max_depth ? formatDepth(max_depth) : ''}</span>
+            <span className='dive-location'>{lowering.lowering_location}</span>
+          </button>
+          <span className='review-actions'>
+            <Button size='sm' variant='text' onClick={() => this.openReview(this.props.gotoReviewReplay, lowering)}>
+              <FontAwesomeIcon icon='history' fixedWidth /> Replay
+            </Button>
+            <Button size='sm' variant='text' onClick={() => this.openReview(this.props.gotoReviewGallery, lowering)}>
+              <FontAwesomeIcon icon='images' fixedWidth /> Gallery
+            </Button>
+          </span>
+        </div>
+        {active && open ? this.renderLoweringDetails(lowering) : null}
+      </div>
     )
-
-    const activeYear = years.size == 1 ? years.values().next().value : null
-
-    this.setState({ years, activeYear })
   }
 
-  buildCruiseList() {
-    const yearCruises = {}
-
-    if (this.state.years && this.state.years.size > 0) {
-      this.state.years.forEach((year) => {
-        let startOfYear = new Date(year)
-        let endOfYear = new Date(startOfYear.getFullYear() + 1, startOfYear.getMonth(), startOfYear.getDate())
-        const yearCruisesTemp = this.props.cruises.filter((cruise) =>
-          moment.utc(cruise.start_ts).isBetween(moment.utc(startOfYear), moment.utc(endOfYear))
-        )
-
-        yearCruises[year] = yearCruisesTemp.map((cruise) => {
-          return { id: cruise.id, cruise_id: cruise.cruise_id }
-        })
-      })
-
-      this.setState({ yearCruises })
+  renderLowerings(lowerings) {
+    if (!lowerings.length) {
+      return <div className='empty-list'>{this.state.fetching ? 'Loading...' : `No ${_lowerings_} yet`}</div>
     }
-  }
 
-  buildLoweringList() {
-    if (this.state.activeCruise) {
-      let startOfCruise = new Date(this.state.activeCruise.start_ts)
-      let endOfCruise = new Date(this.state.activeCruise.stop_ts)
-
-      const cruiseLoweringsTemp = this.props.lowerings.filter((lowering) =>
-        moment.utc(lowering.start_ts).isBetween(moment.utc(startOfCruise), moment.utc(endOfCruise))
-      )
-      const cruiseLowerings = cruiseLoweringsTemp.map((lowering) => {
-        return { id: lowering.id, lowering_id: lowering.lowering_id, start_ts: lowering.start_ts, stop_ts: lowering.stop_ts }
-      })
-
-      this.setState({ cruiseLowerings })
-    }
-  }
-
-  renderYearListItems() {
-    const yearCards = []
-
-    if (this.state.yearCruises) {
-      Object.entries(this.state.yearCruises).forEach(([year, cruises]) => {
-        let yearTxt = (
-          <span className={(year == this.state.activeYear || this.state.years.size == 1 ? 'text-warning' : 'text-primary') + ' clickable'}>
-            {year}
+    return (
+      <div className='dives'>
+        <div className='dive-row dive-labels' aria-hidden='true'>
+          <span className='dive-toggle'>
+            <span>{_Lowering_}</span>
+            <span>Started (UTC)</span>
+            <span>Duration</span>
+            <span className='dive-depth'>Max depth</span>
+            <span className='dive-location'>Location</span>
           </span>
-        )
-        let yearCruises = cruises.map((cruise) => {
-          return (
-            <div
-              key={`select_${cruise.id}`}
-              className={
-                (this.state.activeCruise && cruise.id === this.state.activeCruise.id ? 'ms-2 text-warning' : 'ms-2 text-primary') +
-                ' clickable'
-              }
-              onClick={() => this.handleCruiseSelect(cruise.id)}
-            >
-              {cruise.cruise_id}
-            </div>
-          )
-        })
-
-        if (this.state.years.size > 1) {
-          yearCards.unshift(
-            <Accordion.Item eventKey={year} key={`year_${year}`}>
-              <Accordion.Header>
-                <span>Year: {yearTxt}</span>
-              </Accordion.Header>
-              <Accordion.Body className='p-2'>
-                <span>{yearCruises}</span>
-              </Accordion.Body>
-            </Accordion.Item>
-          )
-        } else {
-          yearCards.push(
-            <Card className='border-secondary' key={`year_${year}`}>
-              <Card.Header>Year: {yearTxt}</Card.Header>
-              <Card.Body className='py-2'>{yearCruises}</Card.Body>
-            </Card>
-          )
-        }
-      })
-    }
-
-    return yearCards
+        </div>
+        {lowerings.map((lowering) => this.renderLowering(lowering))}
+      </div>
+    )
   }
 
-  renderCruiseListItems() {
-    return this.props.cruises.map((cruise) => {
-      let cruiseName = cruise.cruise_additional_meta.cruise_name ? (
-        <span>
-          <strong>{_Cruise_} Name:</strong> {cruise.cruise_additional_meta.cruise_name}
-          <br />
-        </span>
-      ) : null
-      let cruiseDescription = cruise.cruise_additional_meta.cruise_description ? (
-        <p className='text-justify'>
-          <strong>Description:</strong> {cruise.cruise_additional_meta.cruise_description}
-        </p>
-      ) : null
-      let cruiseLocation = cruise.cruise_location ? (
-        <span>
-          <strong>Location:</strong> {cruise.cruise_location}
-          <br />
-        </span>
-      ) : null
-      let cruiseDates = (
-        <span>
-          <strong>Dates:</strong> {moment.utc(cruise.start_ts).format('YYYY/MM/DD')} - {moment.utc(cruise.stop_ts).format('YYYY/MM/DD')}
-          <br />
-        </span>
-      )
-      let cruisePI = (
-        <span>
-          <strong>Chief Scientist:</strong> {cruise.cruise_additional_meta.cruise_pi}
-          <br />
-        </span>
-      )
-      let cruiseVessel = (
-        <span>
-          <strong>Vessel:</strong> {cruise.cruise_additional_meta.cruise_vessel}
-          <br />
-        </span>
-      )
-      let cruiseFiles =
-        cruise.cruise_additional_meta.cruise_files && cruise.cruise_additional_meta.cruise_files.length > 0 ? (
-          <span>
-            <strong>Files:</strong>
-            <br />
-            {this.renderCruiseFiles(cruise.cruise_additional_meta.cruise_files)}
+  renderCruiseDetailsButton(cruise) {
+    const open = this.state.cruiseDetails === cruise.id
+    return (
+      <Button variant='link' size='sm' aria-expanded={open} onClick={() => this.setState({ cruiseDetails: open ? null : cruise.id })}>
+        {open ? `Hide ${_cruise_} details` : `${_Cruise_} details`}
+      </Button>
+    )
+  }
+
+  renderCruiseDetails(cruise) {
+    if (this.state.cruiseDetails !== cruise.id) {
+      return null
+    }
+
+    const meta = cruise.cruise_additional_meta
+    const start = moment.utc(cruise.start_ts).format('YYYY-MM-DD')
+    const stop = moment.utc(cruise.stop_ts).format('YYYY-MM-DD')
+
+    return (
+      <div className='review-details cruise-details'>
+        <Facts
+          facts={[
+            ['Chief scientist', meta.cruise_pi],
+            ['Vessel', meta.cruise_vessel],
+            ['Location', cruise.cruise_location],
+            ['Departed', meta.cruise_departure_location],
+            ['Arrived', meta.cruise_arrival_location],
+            ['Dates', `${start} to ${stop}`],
+            ['Duration', formatDuration(cruise.start_ts, cruise.stop_ts, 'd [days]')]
+          ]}
+        />
+        <div className='review-text'>
+          <div className='review-actions'>
+            <CopyCruiseToClipboard cruise={cruise} />
+          </div>
+          {meta.cruise_description ? (
+            <ExpandableText>{meta.cruise_description}</ExpandableText>
+          ) : (
+            <span className='review-item-info'>No description</span>
+          )}
+          <Files files={meta.cruise_files} onDownload={(file) => handle_cruise_file_download(file, cruise.id)} />
+        </div>
+      </div>
+    )
+  }
+
+  renderHelpButton() {
+    return (
+      <OverlayTrigger placement='top' overlay={<Tooltip id='reviewHelpTooltip'>How to use this page</Tooltip>}>
+        <button type='button' className='review-help' aria-label='How to use this page' onClick={() => this.setState({ showHelp: true })}>
+          <FontAwesomeIcon icon='question-circle' fixedWidth />
+        </button>
+      </OverlayTrigger>
+    )
+  }
+
+  renderMainCruise(cruise) {
+    const lowerings = this.cruiseLowerings(cruise)
+    const { loweringID } = this.state.selection
+    const showAll =
+      this.state.showAll || lowerings.length <= SHOWN_LOWERINGS + 1 || lowerings.findIndex(({ id }) => id === loweringID) >= SHOWN_LOWERINGS
+
+    return (
+      <Card className='review-current'>
+        <Card.Header className='title-bar'>
+          <span className='review-heading'>
+            {isNow(cruise, this.now) ? 'Current' : 'Latest'} {_cruise_}: <span className='text-warning'>{cruise.cruise_id}</span>
+            <span className='review-cruise-name'>{cruise.cruise_additional_meta.cruise_name}</span>
           </span>
-        ) : null
+          <span className='review-actions'>
+            {this.renderCruiseDetailsButton(cruise)}
+            {this.renderHelpButton()}
+          </span>
+        </Card.Header>
+        {this.renderCruiseDetails(cruise)}
+        {this.renderLowerings(showAll ? lowerings : lowerings.slice(0, SHOWN_LOWERINGS))}
+        {showAll ? null : (
+          <Button className='review-show-all' variant='link' size='sm' onClick={() => this.setState({ showAll: true })}>
+            Show all {lowerings.length} {_lowerings_}
+          </Button>
+        )}
+      </Card>
+    )
+  }
 
-      let lowerings = this.state.cruiseLowerings ? (
-        <ul>
-          {this.state.cruiseLowerings.map((lowering) => {
-            if (this.state.activeLowering && lowering.id === this.state.activeLowering.id) {
-              return (
-                <li key={`select_${lowering.id}`}>
-                  <span className='text-warning clickable'>{lowering.lowering_id}</span>
-                  <br />
-                </li>
-              )
-            }
+  // Shows all lowerings of an open cruise, or only those that were searched for
+  renderCruise(cruise, openCruiseID, matches = []) {
+    const opened = cruise.id === openCruiseID
+    const open = opened || matches.length > 0
+    const lowerings = this.cruiseLowerings(cruise)
+    const start = moment.utc(cruise.start_ts).format('YYYY-MM-DD')
 
-            return (
-              <li key={`select_${lowering.id}`} onClick={() => this.handleLoweringSelect(lowering.id)}>
-                <span className='text-primary clickable'>{lowering.lowering_id}</span>
-              </li>
-            )
-          })}
-        </ul>
-      ) : null
+    return (
+      <div key={cruise.id} className='review-cruise'>
+        <button
+          type='button'
+          className='review-item'
+          aria-expanded={open}
+          onClick={() => this.select({ cruiseID: opened ? null : cruise.id })}
+        >
+          <span className='review-item-id'>
+            <FontAwesomeIcon icon={open ? 'chevron-down' : 'chevron-right'} fixedWidth /> {cruise.cruise_id}
+          </span>
+          <span className='review-item-name'>{cruise.cruise_additional_meta.cruise_name}</span>
+          <span className='review-item-info'>
+            {cruise.start_ts > this.now ? `Starts ${start}` : start} · {plural(lowerings.length, _lowering_, _lowerings_)}
+          </span>
+        </button>
+        {open ? (
+          <div className='review-lowerings'>
+            {opened ? <div className='review-cruise-link'>{this.renderCruiseDetailsButton(cruise)}</div> : null}
+            {opened ? this.renderCruiseDetails(cruise) : null}
+            {this.renderLowerings(opened ? lowerings : matches)}
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+
+  renderSearchResults(openCruiseID) {
+    const search = this.state.search.trim().toLowerCase()
+    const results = [...this.props.cruises]
+      .sort(newestFirst)
+      .map((cruise) => {
+        const meta = cruise.cruise_additional_meta
+        const found = [cruise.cruise_id, meta.cruise_name, meta.cruise_pi, cruise.cruise_location].some((text) => contains(text, search))
+        const matches = this.cruiseLowerings(cruise).filter(
+          ({ lowering_id, lowering_location }) => contains(lowering_id, search) || contains(lowering_location, search)
+        )
+        return { cruise, found, matches }
+      })
+      .filter(({ found, matches }) => found || matches.length)
+
+    return results.length ? (
+      results.map(({ cruise, matches }) => this.renderCruise(cruise, openCruiseID, matches))
+    ) : (
+      <div className='empty-list'>Nothing found</div>
+    )
+  }
+
+  renderYears(cruises, openCruiseID) {
+    if (!cruises.length) {
+      return <div className='empty-list'>{this.state.fetching ? 'Loading...' : `No other ${_cruises_}`}</div>
+    }
+
+    const years = [...new Set(cruises.map(yearOf))].sort().reverse()
+    const openCruise = cruises.find(({ id }) => id === openCruiseID)
+    const openYear = this.state.openYear === undefined ? (openCruise ? yearOf(openCruise) : years[0]) : this.state.openYear
+
+    return years.map((year) => {
+      const open = year === openYear
+      const yearCruises = cruises.filter((cruise) => yearOf(cruise) === year)
 
       return (
-        <Card className='border-secondary' key={cruise.id}>
-          <Accordion.Toggle as={Card.Header} eventKey={cruise.id}>
-            <h6>
-              {_Cruise_}:<span className='text-primary'> {cruise.cruise_id}</span>
-            </h6>
-          </Accordion.Toggle>
-          <Accordion.Collapse eventKey={cruise.id}>
-            <Card.Body>
-              {cruiseName}
-              {cruiseDescription}
-              {cruiseLocation}
-              {cruiseVessel}
-              {cruiseDates}
-              {cruisePI}
-              {cruiseFiles}
-              {this.state.cruiseLowerings && this.state.cruiseLowerings.length > 0 ? (
-                <div>
-                  <strong>{_Lowerings_}: </strong>
-                  {lowerings}
-                </div>
-              ) : null}
-            </Card.Body>
-          </Accordion.Collapse>
-        </Card>
+        <div key={year}>
+          <button
+            type='button'
+            className='review-year'
+            aria-expanded={open}
+            onClick={() => this.setState({ openYear: open ? null : year })}
+          >
+            <FontAwesomeIcon icon={open ? 'chevron-down' : 'chevron-right'} fixedWidth /> {year}
+            <span className='review-item-info'>{plural(yearCruises.length, _cruise_, _cruises_)}</span>
+          </button>
+          {open ? yearCruises.map((cruise) => this.renderCruise(cruise, openCruiseID)) : null}
+        </div>
       )
     })
-  }
-
-  renderYearList() {
-    if (this.state.years && this.state.years.size > 1) {
-      return (
-        <Accordion
-          className='border-secondary'
-          id='accordion-controlled-year'
-          activeKey={this.state.activeYear}
-          onSelect={this.handleYearSelect}
-        >
-          {this.renderYearListItems()}
-        </Accordion>
-      )
-    } else if (this.state.years && this.state.years.size > 0) {
-      return this.renderYearListItems()
-    }
-
-    return (
-      <Card className='border-secondary'>
-        <Card.Body>{this.state.fetching ? 'Fetching...' : `No ${_cruises_} found!`}</Card.Body>
-      </Card>
-    )
-  }
-  renderCruiseList() {
-    if (this.props.cruises && this.props.cruises.length > 0) {
-      return (
-        <Accordion id='accordion-controlled-example' activeKey={this.state.activeCruise} onSelect={this.handleCruiseSelect}>
-          {this.renderCruiseListItems()}
-        </Accordion>
-      )
-    }
-
-    return (
-      <Card className='border-secondary'>
-        <Card.Body>{this.state.fetching ? 'Fetching...' : `No ${_cruises_} found!`}</Card.Body>
-      </Card>
-    )
   }
 
   render() {
+    this.now = new Date().toISOString()
+    const cruises = [...this.props.cruises].sort(newestFirst)
+    // Between cruises the latest one is on top
+    const main = cruises.find((cruise) => isNow(cruise, this.now)) || cruises.find(({ start_ts }) => start_ts <= this.now)
+    const others = cruises.filter((cruise) => cruise !== main)
+    const openCruiseID = this.openCruiseID(others)
+    const heading = others.some(({ start_ts }) => start_ts > this.now) ? `Other ${_cruises_}` : `Previous ${_cruises_}`
+
     return (
-      <div className='mt-2'>
-        <Row>
-          <h4>{MAIN_SCREEN_HEADER}</h4>
-          <p className='text-justify' style={{ whiteSpace: 'pre-wrap' }}>
-            {MAIN_SCREEN_TXT}
-          </p>
-        </Row>
-        <Row className='justify-content-center'>
-          <Col className='px-1 pb-2' sm={3} md={3} lg={2}>
-            {this.renderYearList()}
-          </Col>
-          <Col className='px-1 pb-2' sm={7} md={4} lg={5}>
-            {this.renderCruiseCard()}
-          </Col>
-          <Col className='px-1' sm={10} md={5} lg={5}>
-            {this.renderLoweringCard()}
-          </Col>
-        </Row>
+      <div className='review-menu'>
+        {this.state.showHelp ? <CruiseMenuHelp show onClose={() => this.setState({ showHelp: false })} /> : null}
+        {main ? this.renderMainCruise(main) : null}
+        <Card className='review-previous'>
+          <Card.Header className='title-bar'>
+            <span className='review-heading'>{main ? heading : _Cruises_}</span>
+            <span className='review-actions'>
+              <FormControl
+                size='sm'
+                type='search'
+                placeholder={`Search all ${_cruises_} and ${_lowerings_}`}
+                aria-label={`Search all ${_cruises_} and ${_lowerings_}`}
+                value={this.state.search}
+                onChange={(event) => this.setState({ search: event.target.value })}
+              />
+              {main ? null : this.renderHelpButton()}
+            </span>
+          </Card.Header>
+          {this.state.search.trim() ? this.renderSearchResults(openCruiseID) : this.renderYears(others, openCruiseID)}
+        </Card>
       </div>
     )
   }
 }
 
 CruiseMenu.propTypes = {
-  cruise: PropTypes.object.isRequired,
   cruises: PropTypes.array.isRequired,
   fetchCruises: PropTypes.func.isRequired,
   fetchLowerings: PropTypes.func.isRequired,
-  lowering: PropTypes.object.isRequired,
+  gotoReviewGallery: PropTypes.func.isRequired,
+  gotoReviewReplay: PropTypes.func.isRequired,
   lowerings: PropTypes.array.isRequired
 }
 
 const mapStateToProps = (state) => {
   return {
-    cruise: state.cruise.cruise,
     cruises: state.cruise.cruises,
-    lowering: state.lowering.lowering,
-    lowerings: state.lowering.lowerings,
-    roles: state.user.profile.roles
+    lowerings: state.lowering.lowerings
   }
 }
 

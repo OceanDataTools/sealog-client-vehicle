@@ -94,7 +94,7 @@ class RenderTableRow extends Component {
             type='switch'
             id={`cruise_${cruise_id}`}
             label={`${this.state.cruise.cruise_id}${this.state.cruise.cruise_additional_meta.cruise_name ? ': ' + this.state.cruise.cruise_additional_meta.cruise_name : ''}`}
-            checked={this.state.cruise.cruise_access_list && this.state.cruise.cruise_access_list.includes(user_id)}
+            checked={(this.state.cruise.cruise_access_list || []).includes(user_id)}
             onChange={(e) => {
               this.updateCruisePermissions(cruise_id, e.target.checked)
             }}
@@ -118,11 +118,11 @@ class RenderTableRow extends Component {
                       type='switch'
                       id={`lowering_${lowering.id}`}
                       label={`${lowering.lowering_id}${lowering.lowering_additional_meta.lowering_name ? ': ' + lowering.lowering_additional_meta.lowering_name : ''}`}
-                      checked={lowering.lowering_access_list && lowering.lowering_access_list.includes(user_id)}
+                      checked={(lowering.lowering_access_list || []).includes(user_id)}
                       onChange={(e) => {
                         this.updateLoweringPermissions(lowering.id, e.target.checked)
                       }}
-                      disabled={!this.state.cruise.cruise_access_list.includes(user_id)}
+                      disabled={!(this.state.cruise.cruise_access_list || []).includes(user_id)}
                     />
                   </ListGroup.Item>
                 )
@@ -182,7 +182,7 @@ class UserPermissionsModal extends Component {
     return this.state.user.username ? (
       <Modal size='md' show={show} onHide={this.handleHide}>
         <form>
-          <Modal.Header className='bg-light' closeButton>
+          <Modal.Header closeButton>
             <Modal.Title>
               Access permissions for{' '}
               <i>

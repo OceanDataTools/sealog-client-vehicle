@@ -44,7 +44,7 @@ class CustomPagination extends Component {
               </Pagination.Item>
             )
           } else if (i - l !== 1) {
-            rangeWithDots.push(<Pagination.Ellipsis key={`ellipsis_${i}`} />)
+            rangeWithDots.push(<Pagination.Ellipsis key={`ellipsis_${i}`} disabled />)
           }
         }
         rangeWithDots.push(
@@ -56,9 +56,10 @@ class CustomPagination extends Component {
       }
 
       return (
-        <Pagination className={this.props.className || 'pt-2'}>
-          <Pagination.First className={'rounded-left '} onClick={() => this.props.pageSelectFunc(1)} />
+        <Pagination>
+          <Pagination.First disabled={this.props.page <= 1} onClick={() => this.props.pageSelectFunc(1)} />
           <Pagination.Prev
+            disabled={this.props.page <= 1}
             onClick={() => {
               if (this.props.page > 1) {
                 this.props.pageSelectFunc(this.props.page - 1)
@@ -67,13 +68,14 @@ class CustomPagination extends Component {
           />
           {rangeWithDots}
           <Pagination.Next
+            disabled={this.props.page >= last}
             onClick={() => {
               if (this.props.page < last) {
                 this.props.pageSelectFunc(this.props.page + 1)
               }
             }}
           />
-          <Pagination.Last className={'rounded-right '} onClick={() => this.props.pageSelectFunc(last)} />
+          <Pagination.Last disabled={this.props.page >= last} onClick={() => this.props.pageSelectFunc(last)} />
         </Pagination>
       )
     }
@@ -85,8 +87,7 @@ CustomPagination.propTypes = {
   maxPerPage: PropTypes.number,
   pageSelectFunc: PropTypes.func.isRequired,
   page: PropTypes.number.isRequired,
-  count: PropTypes.number.isRequired,
-  className: PropTypes.string
+  count: PropTypes.number.isRequired
 }
 
 export default CustomPagination

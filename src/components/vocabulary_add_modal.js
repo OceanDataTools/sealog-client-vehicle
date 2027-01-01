@@ -8,12 +8,13 @@ import { apiErrorMessage } from '../utils'
 const CODE_PATTERN = /^[A-Z0-9]{2,8}$/
 const PREFIX_PATTERN = /^[A-Za-z0-9_-]{1,16}$/
 
-// Create a local vocabulary (mode 'local') or pull one from a URL (mode 'url')
+// Add a vocabulary: an empty local one or, for admins (canPull), one from a URL
 class VocabularyAddModal extends Component {
   constructor(props) {
     super(props)
 
     this.state = {
+      fromUrl: false,
       code: '',
       title: '',
       prefix: '',
@@ -32,7 +33,7 @@ class VocabularyAddModal extends Component {
       return 'The code must be 2-8 uppercase letters or digits, e.g. SKQEQ'
     }
 
-    if (this.props.mode === 'local') {
+    if (!this.state.fromUrl) {
       if (!title.trim()) {
         return 'A title is required'
       }
@@ -58,11 +59,10 @@ class VocabularyAddModal extends Component {
 
     this.setState({ error: null, submitting: true })
 
-    const { code, title, prefix, url } = this.state
-    const response =
-      this.props.mode === 'local'
-        ? await create_vocabulary({ collection: code, title: title.trim(), ...(prefix && { prefix }) })
-        : await add_vocabulary_source(code, url.trim())
+    const { code, fromUrl, title, prefix, url } = this.state
+    const response = fromUrl
+      ? await add_vocabulary_source(code, url.trim())
+      : await create_vocabulary({ collection: code, title: title.trim(), ...(prefix && { prefix }) })
 
     if (response.error) {
       this.setState({ error: apiErrorMessage(response.error), submitting: false })
@@ -70,7 +70,7 @@ class VocabularyAddModal extends Component {
     }
 
     // Before hiding: redux-modal drops the props on hide
-    this.props.handleDone(response.data)
+    this.props.handleDone(response.data, fromUrl)
     this.props.handleHide()
   }
 
@@ -110,24 +110,40 @@ class VocabularyAddModal extends Component {
           onChange={(e) => this.setState({ url: e.target.value, error: null })}
         />
         <Form.Text>
-          A Sealog vocabulary bundle (from Export; .json or .json.gz) or an NVS-style SKOS JSON-LD collection. The host must be allowed by
-          the server&apos;s vocabularySourceHosts setting. Pulled vocabularies are owned by their source: terms can be hidden here but not
-          edited.
+          A vocabulary downloaded from Sealog (.json or .json.gz), or a SKOS JSON-LD collection like those of the NERC Vocabulary Server.
+          The server&apos;s vocabularySourceHosts setting must allow the site. You can hide its terms here, but not edit them.
         </Form.Text>
       </Form.Group>
     )
   }
 
   render() {
-    const { show, handleHide, mode } = this.props
+    const { show, handleHide, canPull } = this.props
+    const { fromUrl, submitting } = this.state
+    const choice = (value, label) => (
+      <Form.Check
+        type='radio'
+        name='kind'
+        id={`vocabulary_${value ? 'url' : 'local'}`}
+        label={label}
+        checked={fromUrl === value}
+        onChange={() => this.setState({ fromUrl: value, error: null })}
+      />
+    )
 
     return (
       <Modal size='md' show={show} onHide={handleHide}>
         <Form onSubmit={this.handleSubmit}>
-          <Modal.Header className='bg-light' closeButton>
-            <Modal.Title>{mode === 'local' ? 'New Local Vocabulary' : 'Add Vocabulary from URL'}</Modal.Title>
+          <Modal.Header closeButton>
+            <Modal.Title>Add Vocabulary</Modal.Title>
           </Modal.Header>
           <Modal.Body>
+            {canPull ? (
+              <div className='mb-2'>
+                {choice(false, 'Start an empty one')}
+                {choice(true, 'Get it from a URL')}
+              </div>
+            ) : null}
             <Form.Group className='mb-2'>
               <Form.Label>Code</Form.Label>
               <Form.Control
@@ -137,7 +153,7 @@ class VocabularyAddModal extends Component {
                 onChange={(e) => this.setState({ code: e.target.value.toUpperCase().trim(), error: null })}
               />
             </Form.Group>
-            {mode === 'local' ? this.renderLocalFields() : this.renderUrlFields()}
+            {fromUrl ? this.renderUrlFields() : this.renderLocalFields()}
             {this.state.error && (
               <Alert variant='danger' className='mb-0 mt-2 py-2'>
                 {this.state.error}
@@ -148,8 +164,8 @@ class VocabularyAddModal extends Component {
             <Button size='sm' variant='secondary' onClick={handleHide}>
               Cancel
             </Button>
-            <Button size='sm' variant='primary' type='submit' disabled={this.state.submitting}>
-              {mode === 'local' ? 'Create' : this.state.submitting ? 'Fetching…' : 'Add'}
+            <Button size='sm' variant='primary' type='submit' disabled={submitting}>
+              {submitting && fromUrl ? 'Fetching…' : 'Add'}
             </Button>
           </Modal.Footer>
         </Form>
@@ -158,11 +174,11 @@ class VocabularyAddModal extends Component {
   }
 }
 
-// handleDone and mode are only missing while the modal animates closed
+// handleDone and canPull are only missing while the modal animates closed
 VocabularyAddModal.propTypes = {
+  canPull: PropTypes.bool,
   handleDone: PropTypes.func,
   handleHide: PropTypes.func.isRequired,
-  mode: PropTypes.oneOf(['local', 'url']),
   show: PropTypes.bool.isRequired
 }
 

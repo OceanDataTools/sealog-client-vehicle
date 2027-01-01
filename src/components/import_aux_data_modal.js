@@ -98,7 +98,7 @@ class ImportAuxDataModal extends Component {
 
     return (
       <Modal show={show} onHide={this.handleHideCustom}>
-        <Modal.Header className='bg-light' closeButton>
+        <Modal.Header closeButton>
           <Modal.Title>Import Auxiliary Data</Modal.Title>
         </Modal.Header>
 

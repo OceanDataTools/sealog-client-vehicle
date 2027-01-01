@@ -30,12 +30,12 @@ class ForgotPassword extends Component {
     if (this.props.successMessage) {
       return (
         <Card className='form-signin'>
+          <Card.Header>Forgot Password</Card.Header>
           <Card.Body>
-            <h5 className='form-signin-heading'>Forgot Password</h5>
             <div className='alert alert-success'>
               <strong>Success!</strong> {this.props.successMessage}
             </div>
-            <hr className='border-secondary' />
+            <hr />
             <div className='h-100 d-flex justify-content-center'>
               <Link className='text-muted text-link' to={'/login'}>
                 Back to Login
@@ -76,8 +76,8 @@ class ForgotPassword extends Component {
 
       return (
         <Card>
+          <Card.Header>Forgot Password</Card.Header>
           <Card.Body>
-            <h5 className='form-signin-heading'>Forgot Password</h5>
             <Form onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
               <Row>
                 <Field name='email' component={renderTextField} placeholder='Email Address' />
@@ -85,10 +85,10 @@ class ForgotPassword extends Component {
               {recaptcha}
               {this.renderAlert()}
               <div className='d-grid gap-2'>
-                <Button variant='outline-primary' type='submit' disabled={submitting || !valid}>
+                <Button variant='primary' type='submit' disabled={submitting || !valid}>
                   Submit
                 </Button>
-                <hr className='border-secondary' />
+                <hr />
                 <div className='h-100 d-flex justify-content-center'>
                   <Link className='text-muted text-link' to={'/login'}>
                     Back to Login

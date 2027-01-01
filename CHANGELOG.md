@@ -8,12 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Map in the replay page**: a map section shows the track and follows the selected event. Clicking the track selects the closest event. It can be expanded, and the browser remembers whether it is open (#171)
+- **Map in the replay page**: a map section shows the track and follows the selected event. Clicking the track selects the closest event, and the browser remembers whether the map is open (#171)
 - **Depth profile in the replay page**: shows the lowering's depth and marks the selected event. Clicking it selects the closest event (#171)
 - **Two-column replay page** on wide windows: event details beside the map and depth profile, with the playback controls, all without scrolling. The page uses the full width of the window, and either side can slide away to a strip at the edge. With three images one is shown larger, and *Make primary* chooses which (#171)
 - **Replay remembers its position**: the selected event is part of the page's address, so reloading, bookmarking or sharing the link returns to it (#171)
 - **Minimize data cards** in the replay page: event options, text, comments and each sensor. The browser remembers which (#171)
 - **Collapsible event details** in the replay page (#171)
+- **Filter row** above the event lists, and the filter and *Hide ASNAP* choices survive a reload
+- **Event viewer** opened from the event lists, with previous and next event, comments and image downloads
+- **Delete several events at once** in Event Management
+- **Gallery** shows one camera at a time in three sizes, and returns to the same place
+- **Bounding box** of a lowering can be changed on a map, and **milestones** on the depth profile
+- **Test button** for event templates that are new or have unsaved changes
+- **Sequences**: the list shows each sequence's next ID, buttons add the pieces of the format, and the form lists the event templates that use it. Setting a number that was already issued asks first
+- **Import dialogs** explain what they do, can be stopped, and list the skipped and failed records with the reason
+- **Warning before leaving** a form with unsaved changes
 - **Readable links**: replay and gallery links use the lowering ID, e.g. `/review_replay/CHR0001`. Links with a database ID still work (#170)
 - **Return after login**: logging in returns to the page that was requested, instead of the home page (#169)
 
@@ -24,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The separate **Map page**, replaced by the map in the replay page (#171)
 
 ### Changed
+- **New look**: a dark ocean theme with the Roboto font, tighter spacing and the same buttons, icons and dialogs everywhere
+- **Cruises, lowerings, event templates, users, vocabularies and sequences** have the list beside the form, with a search and all actions in the title bars
+- **Vocabularies**: switches show and hide terms, and several terms of a local vocabulary can be deleted at once. There is one *Add* button, also for vocabularies from a URL
+- **Tasks**: deletions say how many records they delete, name the templates and users, and warn when a lowering is in progress
+- **Review Lowerings** replaces the cruise menu. `SEALOG_MAIN_SCREEN_TXT` is now the text of its help dialog, with default instructions if it's empty
 - **Cruise managers editing a cruise or lowering** no longer send the fields only admins can change, such as the dates. The cruise form resets the stop time to the end of the day, which the server now refuses from cruise managers
 - **Milestones and stats** can be edited only by admins, so the lowering form shows the Milestones button only to them
 - Dependencies updated for security alerts: `axios` 1.23.0, `postcss-selector-parser` 7.2.1 and `semver`

@@ -1,0 +1,322 @@
+// How Bootstrap's own parts look here
+
+// Text
+code { color: $warning; }
+legend { color: $white; }
+hr { margin: .75rem 0; border-color: $gray-400; opacity: .25; }
+.text-muted { color: $gray-500 !important; }
+
+// Cards
+.card {
+  overflow: hidden;
+
+  &:has(.dropdown-menu.show, .rdtOpen) { overflow: visible; }
+
+  > .card-header {
+    padding: .3rem $gap;
+    font-weight: 700;
+    line-height: 1.5rem;
+    color: $gray-400;
+    border-bottom-color: transparent;
+
+    .dropdown,
+    .dropdown-toggle,
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .25rem;
+      line-height: 1.5rem;
+    }
+
+    .btn {
+      padding-top: 0;
+      padding-bottom: 0;
+      border-top-width: 0;
+      border-bottom-width: 0;
+    }
+  }
+
+  > .card-body { padding: $gap; }
+}
+
+// Dialogs: the same title bar and spacing as the cards
+.modal {
+  --bs-modal-box-shadow: 0 .75rem 2rem rgba(#000, .5);
+
+  // Cancel is quiet, so that the action stands out
+  .btn-secondary {
+    --bs-btn-color: #{$gray-300};
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: #{$hairline};
+  }
+}
+.modal-backdrop { --bs-backdrop-opacity: .65; }
+.modal-content { border-color: $hairline; border-radius: $radius; }
+.modal-title,
+.modal-header {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  color: $gray-400;
+}
+.modal-header {
+  padding: .3rem $gap;
+  border-bottom: 1px solid $hairline;
+
+  .btn-close {
+    width: .75rem;
+    height: .75rem;
+    margin: 0 0 0 auto;
+    padding: .4rem;
+    background-size: .75rem;
+  }
+}
+.modal-body { padding: $gap; }
+.modal-footer {
+  padding: .3rem $gap;
+  border-top-color: $hairline;
+
+  > * { margin: 0 0 0 .25rem; }
+  .btn { padding: .25rem .5rem; font-size: .875rem; }
+}
+
+// Buttons. The main action of a form or dialog is a solid button, the others are variant='text'.
+.btn { font-weight: 400; }
+
+// Solid: a bright edge on hover and darker when pressed, so that the text stays readable
+@each $name, $color in $button-colors {
+  .btn-#{$name} {
+    --bs-btn-color: #{$white};
+    --bs-btn-bg: #{$color};
+    --bs-btn-border-color: #{lighten($color, 8%)};
+    --bs-btn-hover-color: #{$white};
+    --bs-btn-hover-bg: #{lighten($color, 2%)};
+    --bs-btn-hover-border-color: #{lighten($color, 28%)};
+    --bs-btn-active-color: #{$white};
+    --bs-btn-active-bg: #{darken($color, 5%)};
+    --bs-btn-active-border-color: #{lighten($color, 28%)};
+    --bs-btn-disabled-color: #{$white};
+    --bs-btn-disabled-bg: #{$color};
+    --bs-btn-disabled-border-color: #{lighten($color, 8%)};
+  }
+}
+.btn-primary {
+  --bs-btn-disabled-color: #{$gray-400};
+  --bs-btn-disabled-bg: #{rgba($gray-400, .18)};
+  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-disabled-opacity: 1;
+}
+
+@mixin tinted-button($color) {
+  --bs-btn-hover-color: #{$white};
+  --bs-btn-hover-bg: #{rgba($color, $tint)};
+  --bs-btn-active-color: #{$white};
+  --bs-btn-active-bg: #{rgba($color, $tint-pressed)};
+  --bs-btn-disabled-color: #{$gray-500};
+}
+.btn-text {
+  font-weight: 700;
+  --bs-btn-color: #{$primary};
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-disabled-opacity: .6;
+  @include tinted-button($primary);
+
+  &.btn-text-danger {
+    --bs-btn-color: #{$danger};
+    @include tinted-button($danger);
+  }
+}
+.btn-outline-secondary {
+  font-weight: 700;
+  background-color: $gray-800;
+  --bs-btn-color: #{$gray-400};
+  --bs-btn-border-color: #{$hairline};
+  --bs-btn-hover-border-color: #{$gray-400};
+  --bs-btn-active-border-color: #{$gray-400};
+  --bs-btn-disabled-border-color: #{$hairline};
+  @include tinted-button($gray-400);
+}
+
+// Forms
+.form-label {
+  margin-bottom: .1rem;
+  font-size: .8rem;
+  font-weight: 700;
+  color: $gray-400;
+}
+.form-control,
+.form-select {
+  min-height: 0;
+  padding: .25rem $gap;
+  font-size: .9rem;
+
+  &,
+  &:focus { color: $gray-300; background-color: $gray-900; }
+}
+.form-control {
+  &:disabled,
+  &[readonly] { border-color: transparent; }
+
+  &:disabled,
+  &.form-static-text { color: $gray-400; background-color: $gray-800; }
+
+  // A value that can't be changed here
+  &.form-static-text {
+    height: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border-color: transparent;
+  }
+}
+.form-select {
+  --bs-form-select-bg-img: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='%23ddd' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/></svg>");
+}
+.form-control-sm,
+.form-select-sm {
+  padding-top: .1rem;
+  padding-bottom: .1rem;
+  font-size: .8rem;
+}
+.form-select { padding-right: 2rem; }
+.form-text { font-size: .8rem; }
+.input-group .btn { padding: .25rem .75rem; font-size: .9rem; }
+.form-check { margin-bottom: 0; }
+.form-check-inline { margin-right: $gap; }
+.form-check-label { font-size: .9rem; }
+
+// Bootstrap's dot is black, which can't be seen here
+@function switch-dot($color) {
+  @return url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'><circle r='3' fill='rgb(#{red($color)},#{green($color)},#{blue($color)})'/></svg>");
+}
+.form-switch .form-check-input:not(:checked) {
+  --bs-form-switch-bg: #{switch-dot($gray-400)};
+  border-color: $gray-500;
+
+  &:focus { --bs-form-switch-bg: #{switch-dot($gray-300)}; }
+}
+
+// Lists and tables: thin lines between the rows only
+.list-group { --bs-list-group-border-color: #{$row-line}; }
+.list-group-item { padding: .3rem $gap; }
+.list-group-item-action {
+  color: $gray-300;
+
+  &:hover,
+  &:focus {
+    color: $white;
+    background: rgba($primary, $tint);
+    border-color: $row-line;
+  }
+}
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-striped-bg: transparent;
+  border-color: $row-line;
+
+  > :not(caption) > * { border-width: 0 0 1px; }
+  > :not(caption) > * > * { padding: .2rem $gap; border-width: 0; }
+  > thead > tr > th { @include small-label; }
+  > tbody { font-size: .85rem; }
+  > tbody > tr > td { color: $gray-400; }
+  > tbody > tr:hover > td { background: rgba(#fff, .03); }
+}
+
+// Tabs
+.nav-tabs,
+.nav-pills {
+  gap: .4rem;
+  border-bottom: 0;
+
+  .nav-link {
+    padding: .35rem .9rem;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: $gray-400;
+    background: $gray-800;
+    border: 1px solid $hairline;
+    border-radius: $radius;
+
+    &:hover { color: $white; border-color: $gray-500; }
+    &.active { @include selected; }
+  }
+}
+
+.pagination {
+  margin-bottom: 0;
+  padding: $gap $gap .2rem;
+
+  .page-link {
+    min-width: 1.8rem;
+    padding: .15rem .5rem;
+    font-size: .85rem;
+    font-weight: 700;
+    text-align: center;
+    @include plain-button;
+
+    &:hover,
+    &:focus { box-shadow: none; }
+  }
+  .page-item.active .page-link { color: $warning; background: transparent; cursor: default; }
+  .page-item.disabled .page-link { background: transparent; @include unavailable; }
+}
+
+// Menus
+.dropdown-menu {
+  z-index: 1035;
+  padding: .25rem 0;
+  overflow: hidden;
+  font-size: .875rem;
+}
+.dropdown-item {
+  padding: .25rem .75rem;
+  color: $gray-300;
+
+  &:hover,
+  &:focus-visible,
+  &:active { color: $white; background: rgba($primary, $tint); }
+
+  &.disabled,
+  &:disabled { color: $gray-500; background: transparent; }
+}
+.dropdown-header { padding: .3rem .75rem .15rem; @include small-label(.06em); }
+.dropdown-divider { margin: .25rem 0; border-color: $gray-600; opacity: 1; }
+
+// Messages
+.alert {
+  --bs-alert-padding-x: .75rem;
+  --bs-alert-padding-y: .4rem;
+  margin-bottom: $gap;
+  font-size: .9rem;
+
+  @each $name in (danger, success, warning, info, primary) {
+    &.alert-#{$name} {
+      --bs-alert-color: #{$gray-300};
+      --bs-alert-bg: #{rgba(map-get($theme-colors, $name), .16)};
+      --bs-alert-border-color: #{rgba(map-get($theme-colors, $name), .6)};
+    }
+  }
+
+  a { color: $white; text-decoration: underline; }
+}
+// Bootstrap's background classes are !important
+.badge {
+  @each $name in (success, info, warning) {
+    &.bg-#{$name} {
+      color: map-get($theme-colors, $name) !important;
+      background-color: rgba(map-get($theme-colors, $name), .2) !important;
+    }
+  }
+  &.bg-secondary { color: $gray-300; background-color: rgba($gray-400, .18) !important; }
+}
+.toast-container { z-index: 1100; padding: 1rem; }
+.tooltip {
+  --bs-tooltip-bg: #{$gray-900};
+  --bs-tooltip-color: #{$gray-300};
+  --bs-tooltip-opacity: 1;
+  --bs-tooltip-font-size: .8rem;
+
+  .tooltip-inner { padding: .2rem .5rem; border: 1px solid $gray-600; }
+}

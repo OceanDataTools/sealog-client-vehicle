@@ -1,0 +1,111 @@
+// Values made from the theme, and the patterns that pages share. Nothing here creates any styles itself.
+
+// From this width the panels of a page are side by side and fill the window, see also panel_layout.js
+$panels-min-width: 1000px;
+$gap: .5rem;
+
+// What the header and footer take from the window's height, and the room a page keeps for the footer
+$header-height: 47px;
+$footer-height: 36px;
+$page-bottom: 70px;
+
+$hairline: rgba($line, .32);
+$row-line: rgba($line, .2);
+$tint: .28;
+$tint-pressed: .4;
+
+@mixin small-label($spacing: .08em) {
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: $spacing;
+  text-transform: uppercase;
+  color: $gray-500;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Something that can be clicked, under the mouse or reached with the keyboard
+@mixin hover-tint($color: $primary) {
+  &:hover,
+  &:focus-visible {
+    color: $white;
+    background: rgba($color, $tint);
+    outline: 0;
+  }
+}
+
+// A <button> that looks like text until it is hovered
+@mixin plain-button {
+  color: $primary;
+  background: transparent;
+  border: 0;
+  border-radius: $radius;
+  @include hover-tint;
+}
+
+@mixin unavailable {
+  color: $gray-500;
+  opacity: .55;
+}
+
+// Icons that do something are all the same size
+@mixin icon-box {
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.5rem;
+  padding: .25rem;
+  border-radius: $radius;
+}
+
+// A Bootstrap button that fits in a title bar
+@mixin bar-button($line-height: 1.35rem) {
+  height: 1.5rem;
+  padding: 0 .5rem;
+  font-size: .85rem;
+  line-height: $line-height;
+}
+
+// "You are here": a chosen tab, and a row that is open
+@mixin selected {
+  color: $warning;
+  background: rgba($warning, .12);
+  border-color: rgba($warning, .75);
+}
+
+@mixin current-row {
+  background: rgba($warning, .08);
+  box-shadow: inset 2px 0 0 $warning;
+}
+
+// Centers what is in it
+@mixin centered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// The window's height, without the header, footer and the space around the page
+@mixin fill-window($spare) {
+  height: calc(100vh - #{$header-height + $footer-height + $spare});
+}
+
+// For a page that ends at the footer, so the room kept for it isn't needed twice
+@mixin ends-at-footer {
+  margin-bottom: $footer-height - $page-bottom;
+}
+
+@mixin side-by-side {
+  @media (min-width: $panels-min-width) {
+    @content;
+  }
+}
+
+@mixin stacked {
+  @media (max-width: $panels-min-width - .02px) {
+    @content;
+  }
+}

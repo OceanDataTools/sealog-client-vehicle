@@ -37,7 +37,7 @@ export default (state={ cruise: {}, cruises: [], cruise_message: '', cruise_erro
     case FETCH_CRUISES:
       const selected_cruise_id = (state.cruise.id) ? state.cruise.id : null;
       const cruise = (selected_cruise_id) ? action.payload.find((cruise) => cruise.id === selected_cruise_id) : {};
-      return { ...state, cruise: cruise, cruises: action.payload };
+      return { ...state, cruise: cruise || {}, cruises: action.payload };
   }
   return state;
 }

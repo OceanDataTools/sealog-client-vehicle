@@ -189,11 +189,7 @@ class EventCommentModal extends Component {
       let files = this.state.files.map(({ source, filename }, index) => {
         return (
           <div key={`file_${index}`} className='d-flex align-items-center mb-1'>
-            <img
-              src={getImageUrl(filename)}
-              alt={source}
-              style={{ width: '48px', height: '48px', objectFit: 'cover', marginRight: '8px', borderRadius: '4px' }}
-            />
+            <img src={getImageUrl(filename)} alt={source} className='attachment-thumbnail' />
             <span className='me-2 text-truncate'>{source}</span>
             <FontAwesomeIcon onClick={() => this.handleDelete(filename)} className='text-danger' icon='trash' fixedWidth />
           </div>
@@ -212,13 +208,13 @@ class EventCommentModal extends Component {
       return (
         <Modal size='md' show={show} onHide={this.handleFormHide} onEntered={() => document.getElementsByName('event_comment')[0].focus()}>
           <Form onSubmit={handleSubmit(this.handleFormSubmit)}>
-            <Modal.Header className='bg-light' closeButton>
+            <Modal.Header closeButton>
               <Modal.Title>Add/Update Comment</Modal.Title>
             </Modal.Header>
 
             <Modal.Body>
-              <Field name='event_comment' component={renderTextArea} />
-              Attachments
+              <Field name='event_comment' component={renderTextArea} label='Comment' />
+              <Form.Label>Attachments</Form.Label>
               {this.renderFiles()}
               <FilePond
                 ref={(ref) => (this.pond = ref)}

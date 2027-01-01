@@ -1,0 +1,119 @@
+// The page to choose a cruise and lowering to review
+
+$actions-width: 10.5rem;
+
+.review-menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: $gap; padding: 0 .25rem; }
+.review-heading { min-width: 0; }
+.review-cruise-name { margin-left: .6rem; font-weight: 400; color: $gray-400; }
+.review-help {
+  width: 1.75rem;
+  height: 1.5rem;
+  padding: 0;
+  font: inherit;
+  line-height: 1.5rem;
+  text-align: center;
+  @include plain-button;
+}
+
+// Years and cruises
+.review-year,
+.review-item {
+  display: flex;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  @include plain-button;
+
+  .review-item-info { margin-left: auto; }
+}
+.review-year { align-items: center; gap: .25rem; padding: .3rem $gap; font-weight: 700; border-top: 1px solid $hairline; }
+.review-item { flex-wrap: wrap; align-items: baseline; gap: 0 1rem; padding: .3rem $gap .3rem 1.5rem; }
+.review-item-id { font-weight: 700; }
+.review-item-name { color: $gray-300; }
+.review-item-info { font-size: .85rem; font-weight: 400; color: $gray-400; }
+.review-lowerings { margin: 0 0 $gap 2.1rem; border-left: 1px solid $hairline; }
+.review-cruise-link { padding: 0 $gap; .btn { padding: 0; } }
+.review-show-all.btn { align-self: flex-start; margin: .25rem $gap; padding: 0; }
+.review-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: .4rem;
+
+  .btn-text.btn { border-width: 1px; @include bar-button(1.4rem); }
+  .btn-link { padding: 0; }
+  .form-control { width: 270px; height: 1.6rem; min-height: 0; padding-top: 0; padding-bottom: 0; }
+}
+
+// A lowering's row, and its details when it's open
+.dive { border-top: 1px solid $hairline; &.active { @include current-row; } }
+.dive-row {
+  display: flex;
+  align-items: center;
+  gap: $gap;
+  padding-right: $gap;
+
+  > .review-actions { justify-content: flex-end; width: $actions-width; }
+}
+.dive-toggle {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(8rem, 1.2fr) 9.5rem 7rem 5.5rem minmax(0, 2fr);
+  gap: 0 1rem;
+  min-width: 0;
+  padding: .4rem $gap;
+  font-variant-numeric: tabular-nums;
+}
+button.dive-toggle {
+  font: inherit;
+  text-align: left;
+  @include plain-button;
+
+  &:not(:hover, :focus-visible) { color: $gray-300; }
+  .review-item-id { color: $primary; }
+}
+.dive.active .dive-toggle .review-item-id { color: $warning; }
+.dive-depth { text-align: right; }
+.dive-location { @include truncate; }
+.dive-labels {
+  padding-right: calc(#{$actions-width} + #{2 * $gap});
+
+  .dive-toggle { padding-top: 0; padding-bottom: .2rem; @include small-label(.06em); }
+}
+.review-details { display: flex; flex-wrap: wrap; gap: $gap 1rem; align-items: flex-start; padding: .25rem $gap $gap; }
+.review-facts { flex: 1 1 300px; max-width: 380px; &.card > .card-body { padding-top: .4rem; } }
+.review-fact { display: flex; justify-content: space-between; gap: 1rem; padding: .1rem 0; }
+.review-fact-value { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; color: $white; }
+.review-text {
+  flex: 1000 1 420px;
+  min-width: 0;
+  padding-top: .25rem;
+  color: $gray-300;
+
+  .review-actions { float: right; margin-left: $gap; }
+}
+.review-files { display: flex; flex-direction: column; align-items: flex-start; margin-top: $gap; .btn { padding: 0; } }
+
+@include media-breakpoint-down(md) {
+  .dive-labels { display: none; }
+  .dive-row {
+    flex-wrap: wrap;
+    padding-bottom: .4rem;
+
+    > .review-actions { justify-content: flex-start; width: auto; padding-left: 2rem; }
+  }
+  .dive-toggle {
+    flex-basis: 100%;
+    grid-template-columns: auto auto 1fr;
+
+    .review-item-id { grid-column: 1 / -1; }
+    > span:nth-child(2),
+    .dive-location { padding-left: 1.5rem; }
+    .dive-depth { text-align: left; }
+    .dive-location { grid-column: 1 / -1; }
+  }
+  .review-lowerings { margin-left: $gap; }
+  .review-text { flex-basis: 100%; }
+  .review-menu .card-header { flex-wrap: wrap; gap: .25rem; }
+  .review-cruise-name { display: block; margin-left: 0; }
+}

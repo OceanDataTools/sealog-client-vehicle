@@ -1,0 +1,53 @@
+// The milestones of a lowering: a chart that stays in view, the times, and a map for the bounding box
+
+.milestone-chart-area {
+  position: sticky;
+  top: -$gap;
+  z-index: 3;
+  margin: (-$gap) (-$gap) 0;
+  padding: $gap $gap 0;
+  background: $gray-700;
+  border-bottom: 1px solid $hairline;
+
+  @include stacked { top: $header-height; }
+}
+.milestone-chart {
+  height: 210px;
+
+  &.setting { cursor: crosshair; }
+  .highcharts-container { cursor: inherit; }
+}
+.milestone-hint { padding-bottom: .35rem; font-size: .85rem; color: $gray-400; }
+.milestone-heading { margin: .6rem 0 .25rem; @include small-label; }
+.milestone-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 17rem) auto;
+  align-items: center;
+  justify-content: start;
+  gap: 0 $gap;
+  padding: .15rem 0;
+  font-size: .875rem;
+
+  > .col-12,
+  .bounding-box > .col-12 { width: auto; padding: 0; }
+  .btn { white-space: nowrap; }
+  &.active { > :first-child { color: $warning; } .form-control { border-color: $warning; } }
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+
+    .btn { padding: 0 .25rem; }
+  }
+}
+.milestone-buttons { display: flex; flex-direction: column; align-items: flex-start; }
+.bounding-box { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem $gap; .form-label { margin-bottom: 0; } }
+.milestone-map {
+  isolation: isolate;
+  height: 260px;
+  margin-top: .75rem;
+  // Scrolled to above the form's buttons, which cover the page's end in narrow windows
+  scroll-margin-bottom: 90px;
+
+  .trackline-map { height: 100%; }
+  @include side-by-side { scroll-margin-bottom: $gap; }
+}

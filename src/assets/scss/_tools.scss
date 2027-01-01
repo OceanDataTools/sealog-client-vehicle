@@ -1,0 +1,127 @@
+// The tools that bring their own styles: dates, maps, charts, sliders and file uploads
+
+.leaflet-container,
+.leaflet-container *,
+.highcharts-container,
+.highcharts-container *,
+.filepond--root,
+.filepond--root * { font-family: $font-family-sans-serif !important; }
+
+// Dates, from react-datetime
+@import "~react-datetime/css/react-datetime.css";
+
+.rdtPicker {
+  background: $body-bg;
+  border: 1px solid $hairline;
+  border-radius: $radius;
+
+  td.rdtDay:hover,
+  td.rdtHour:hover,
+  td.rdtMinute:hover,
+  td.rdtSecond:hover,
+  td.rdtMonth:hover,
+  td.rdtYear:hover,
+  .rdtTimeToggle:hover,
+  .rdtBtn:hover,
+  thead tr:first-child th:hover { color: $info; background: $body-bg; }
+
+  td.rdtToday:before { border-bottom: 7px solid $primary; }
+  td.rdtActive,
+  td.rdtActive:hover { color: $white; background-color: $info; }
+  td.rdtActive.rdtToday:before { border-bottom-color: $secondary; }
+  th { border-bottom: 1px solid $secondary; }
+  tbody { font-size: .85rem; }
+  tfoot { border-top: 1px solid $secondary; }
+}
+.rdt.open-up .rdtPicker { bottom: 100%; margin-bottom: 2px; }
+
+// Maps
+.leaflet-container {
+  background: $gray-800;
+
+  a { color: $primary; }
+  .leaflet-control-attribution { color: $gray-400; background: rgba($gray-900, .8); }
+  .leaflet-bar a { color: $gray-300; background-color: $gray-700; border-color: $gray-600; border-radius: $radius; }
+}
+.leaflet-touch .leaflet-bar,
+.leaflet-touch .leaflet-control-layers { border: 1px solid $gray-600; border-radius: $radius; }
+.leaflet-control-layers { color: $gray-300; background-color: $gray-700; }
+.leaflet-control-layers-toggle { filter: invert(.8); }
+.leaflet-control-scale-line {
+  color: $gray-400;
+  text-shadow: none;
+  background: rgba($gray-900, .8);
+  border-color: $gray-500;
+}
+
+.trackline-map {
+  position: relative;
+  height: 300px;
+
+  .leaflet-container { height: 100%; }
+}
+.trackline-map-notice {
+  position: absolute;
+  top: .6rem;
+  left: 50%;
+  z-index: 1000;
+  padding: .1rem .6rem;
+  font-size: .85rem;
+  white-space: nowrap;
+  color: $white;
+  background: rgba(0, 0, 0, .7);
+  border-radius: $radius;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+// The corners and sides of a box that can be dragged
+.box-handle {
+  display: grid;
+  place-items: center;
+
+  > span {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+
+    &::after {
+      content: '';
+      width: 11px;
+      height: 11px;
+      background: $warning;
+      border: 2px solid $gray-900;
+      border-radius: $radius;
+    }
+  }
+}
+
+// Sliders
+.rc-slider-handle { background-color: $white; }
+.rc-slider-tooltip { font-family: $font-family-sans-serif; }
+.rc-slider-tooltip-inner {
+  min-height: 0;
+  padding: .2rem $gap;
+  font-size: .8rem;
+  line-height: 1.3;
+  color: $gray-300;
+  background: $gray-900;
+  border: 1px solid $gray-600;
+  border-radius: $radius;
+  box-shadow: none;
+}
+.rc-slider-tooltip-placement-top .rc-slider-tooltip-arrow { border-top-color: $gray-600; }
+
+// File uploads
+.filepond--panel-root {
+  background-color: $gray-900;
+  border: 1px dashed $gray-600;
+  border-radius: $radius;
+}
+.filepond--root {
+  .filepond--drop-label,
+  .filepond--label-action { color: $gray-400; }
+  .filepond--credits { opacity: 1; }
+  .filepond--drop-label label { opacity: 1 !important; }
+  .filepond--credits { font-weight: 400; }
+}

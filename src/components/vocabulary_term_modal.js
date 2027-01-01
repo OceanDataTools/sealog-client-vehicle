@@ -33,8 +33,6 @@ class VocabularyTermModal extends Component {
       altLabel: term.altLabel || '',
       definition: term.definition || '',
       deprecated: Boolean(term.deprecated),
-      // Open when an existing term already has one
-      showMore: Boolean(term.altLabel),
       error: null,
       submitting: false
     }
@@ -44,7 +42,7 @@ class VocabularyTermModal extends Component {
 
   validate() {
     if (!this.state.prefLabel.trim()) {
-      return 'A label is required'
+      return 'A name is required'
     }
 
     if (!this.props.term && !ID_PATTERN.test(this.state.id)) {
@@ -104,7 +102,7 @@ class VocabularyTermModal extends Component {
     if (term) {
       return (
         <Form.Text className='d-block mb-2'>
-          Notation: <code>{notation}</code> (can&apos;t be changed)
+          Code: <code>{notation}</code> (can&apos;t be changed)
         </Form.Text>
       )
     }
@@ -119,7 +117,7 @@ class VocabularyTermModal extends Component {
             onChange={(e) => this.setState({ id: e.target.value.toUpperCase().trim(), error: null })}
           />
           <Form.Text>
-            Notation: <code>{notation}</code>. Letters, digits, - and _. The ID can&apos;t be changed later.
+            Code: <code>{notation}</code>. Letters, digits, - and _. The ID can&apos;t be changed later.
           </Form.Text>
         </Form.Group>
       )
@@ -127,35 +125,11 @@ class VocabularyTermModal extends Component {
 
     return (
       <Form.Text className='d-block mb-2'>
-        Notation: <code>{notation}</code>{' '}
+        Code: <code>{notation}</code>{' '}
         <Button variant='link' size='sm' className='p-0 align-baseline' onClick={() => this.setState({ editingId: true })}>
           Edit ID
         </Button>
       </Form.Text>
-    )
-  }
-
-  renderMore() {
-    if (!this.state.showMore) {
-      return (
-        <Button variant='link' size='sm' className='p-0' onClick={() => this.setState({ showMore: true })}>
-          Add an alternative label
-        </Button>
-      )
-    }
-
-    return (
-      <React.Fragment>
-        <Form.Group className='mb-2'>
-          <Form.Label>Alternative label</Form.Label>
-          <Form.Control
-            size='sm'
-            value={this.state.altLabel}
-            placeholder='e.g. an abbreviation; also matched by searches'
-            onChange={(e) => this.setState({ altLabel: e.target.value, error: null })}
-          />
-        </Form.Group>
-      </React.Fragment>
     )
   }
 
@@ -169,12 +143,12 @@ class VocabularyTermModal extends Component {
     return (
       <Modal size='lg' show={show} onHide={handleHide}>
         <Form onSubmit={this.handleSubmit}>
-          <Modal.Header className='bg-light' closeButton>
+          <Modal.Header closeButton>
             <Modal.Title>{term ? `Edit ${term.id}` : `Add Term to ${vocabulary.collection}`}</Modal.Title>
           </Modal.Header>
           <Modal.Body>
             <Form.Group className='mb-1'>
-              <Form.Label>Label</Form.Label>
+              <Form.Label>Name</Form.Label>
               <Form.Control size='sm' autoFocus value={this.state.prefLabel} onChange={(e) => this.handleLabelChange(e.target.value)} />
             </Form.Group>
             {this.renderNotation()}
@@ -188,6 +162,15 @@ class VocabularyTermModal extends Component {
                 onChange={(e) => this.setState({ definition: e.target.value, error: null })}
               />
             </Form.Group>
+            <Form.Group className='mb-2'>
+              <Form.Label>Alternative name (optional)</Form.Label>
+              <Form.Control
+                size='sm'
+                value={this.state.altLabel}
+                placeholder='e.g. an abbreviation; searches find it too'
+                onChange={(e) => this.setState({ altLabel: e.target.value, error: null })}
+              />
+            </Form.Group>
             {term && (
               <Form.Check
                 id='term_deprecated'
@@ -197,7 +180,6 @@ class VocabularyTermModal extends Component {
                 onChange={(e) => this.setState({ deprecated: e.target.checked, error: null })}
               />
             )}
-            {this.renderMore()}
             {this.state.error && (
               <Alert variant='danger' className='mb-0 mt-2 py-2'>
                 {this.state.error}
@@ -209,7 +191,7 @@ class VocabularyTermModal extends Component {
               Cancel
             </Button>
             <Button size='sm' variant='primary' type='submit' disabled={this.state.submitting}>
-              {term ? 'Save' : 'Add'}
+              {term ? 'Update' : 'Add'}
             </Button>
           </Modal.Footer>
         </Form>

@@ -13,9 +13,7 @@ class EventOptionsCard extends Component {
         filtered.push(
           <div key={`event_option_${index}`}>
             <span className='data-name'>{event_option.event_option_name.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}:</span>{' '}
-            <span className='float-end' style={{ wordWrap: 'break-word' }}>
-              {event_option.event_option_value}
-            </span>
+            <span className='data-value'>{event_option.event_option_value}</span>
             <br />
           </div>
         )

@@ -2,26 +2,23 @@ import React, { Component } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import moment from 'moment'
 import { connect } from 'react-redux'
-import { Button, ButtonToolbar, Row, Col, Card, ListGroup, OverlayTrigger, Tooltip } from 'react-bootstrap'
+import { Row, Col, Card, ListGroup, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import Slider from 'rc-slider'
 import PropTypes from 'prop-types'
-import AuxDataCards from './aux_data_cards'
 import CollapsibleSection from './collapsible_section'
+import EventDetails, { eventDetailsSummary } from './event_details'
 import CustomPagination from './custom_pagination'
-import DataCard from './data_card'
 import DepthProfile, { formatEventDepth } from './depth_profile'
-import EventCommentCard from './event_comment_card'
 import EventCommentModal from './event_comment_modal'
 import EventFilterForm from './event_filter_form'
-import EventOptionsCard from './event_options_card'
+import EventListHeader from './event_list_header'
 import ExportDropdown from './export_dropdown'
 import ImagePreviewModal from './image_preview_modal'
-import ImageryCards from './imagery_cards'
-import ReviewDropdown from './review_dropdown'
+import LoweringHeader from './lowering_header'
 import TracklineMap from './trackline_map'
-import { EXCLUDE_AUX_DATA_SOURCES, IMAGES_AUX_DATA_SOURCES, AUX_DATA_SORT_ORDER } from '../client_settings'
 import { get_cruise_by_lowering, get_event_aux_data_by_lowering } from '../api'
-import { imagePairs } from '../utils'
+import { savePlaceAt } from '../gallery_position'
+import { savedLayout, saveLayout, toggledPanels, withPrimaryImage, withToggledCard } from '../panel_layout'
 import * as mapDispatchToProps from '../actions'
 
 const SliderWithTooltip = Slider.createSliderWithTooltip(Slider)
@@ -36,29 +33,7 @@ const PAUSE = 1
 const FFWD = 2
 const FREV = 3
 
-const excludeAuxDataSources = Array.from(new Set([...EXCLUDE_AUX_DATA_SOURCES, ...IMAGES_AUX_DATA_SOURCES]))
-
-// Which sections are open, which images are large and which cards are minimized, remembered in the browser
-const LAYOUT_KEY = 'sealogReplayLayout'
 const DEFAULT_LAYOUT = { mapOpen: true, detailsOpen: true, primaryImages: [], minimizedCards: [] }
-
-const savedLayout = () => {
-  try {
-    return JSON.parse(localStorage.getItem(LAYOUT_KEY)) || {}
-  } catch {
-    return {}
-  }
-}
-
-const saveLayout = (change) => {
-  try {
-    localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...savedLayout(), ...change }))
-  } catch {
-    // Storage is unavailable, the choice lasts until the page is closed
-  }
-}
-
-const count = (number, noun) => `${number} ${noun}${number === 1 ? '' : 's'}`
 
 class ReviewReplay extends Component {
   constructor(props) {
@@ -76,6 +51,7 @@ class ReviewReplay extends Component {
       replayState: PAUSE,
 
       replayEventIndex: 0,
+      filterOpen: false,
       activePage: 1
     }
 
@@ -129,7 +105,11 @@ class ReviewReplay extends Component {
     const { id } = this.props.match.params
     const requestedID = this.addressEventID()
 
-    if (!this.props.lowering.id || this.props.lowering.id !== id || this.props.event.events.length === 0) {
+    const { events } = this.props.event
+    // An event that isn't listed may have been added later
+    const unlisted = requestedID && !events.some((event) => event.id === requestedID)
+
+    if (!this.props.lowering.id || this.props.lowering.id !== id || events.length === 0 || unlisted) {
       get_cruise_by_lowering(id).then((cruise) => this.props.initCruise(cruise.id))
       const startEvent = await this.props.initReviewReplay(id, requestedID)
       if (startEvent && !this.unmounted) {
@@ -139,7 +119,9 @@ class ReviewReplay extends Component {
     }
 
     // Already loaded, such as when coming back from the gallery
-    if (requestedID && requestedID !== this.props.event.selected_event.id && this.showEventInList(requestedID)) {
+    const { selected_event } = this.props.event
+    const loaded = requestedID === selected_event.id && selected_event.aux_data
+    if (requestedID && !loaded && this.showEventInList(requestedID)) {
       this.props.advanceReviewReplayTo(requestedID)
     } else {
       this.showEventInList(this.props.event.selected_event.id)
@@ -311,38 +293,32 @@ class ReviewReplay extends Component {
     return records
   }
 
+  // The gallery opens at the selected event
+  openGallery() {
+    const { id } = this.props.match.params
+    savePlaceAt(id, this.props.event.selected_event)
+    this.props.gotoReviewGallery(id)
+  }
+
   changeLayout(change) {
     this.setState(change)
     saveLayout(change)
   }
 
   toggleLayout(name) {
-    this.changeLayout({ [name]: !this.state[name] })
+    this.changeLayout(toggledPanels(this.state, name, name === 'mapOpen' ? 'detailsOpen' : 'mapOpen'))
   }
 
   handleCardToggle(name) {
-    const { minimizedCards } = this.state
-    this.changeLayout({
-      minimizedCards: minimizedCards.includes(name) ? minimizedCards.filter((card) => card !== name) : [...minimizedCards, name]
-    })
+    this.changeLayout({ minimizedCards: withToggledCard(this.state.minimizedCards, name) })
   }
 
   // Keeps the earlier choices too, for events that don't have an image with this name
   handleMakePrimary(source) {
-    const others = this.state.primaryImages.filter((name) => name !== source)
-    this.changeLayout({ primaryImages: [source, ...others].slice(0, 10) })
+    this.changeLayout({ primaryImages: withPrimaryImage(this.state.primaryImages, source) })
   }
 
   // The button that gives a section the other's space, by closing the other
-  renderExpandButton(other) {
-    const expanded = !this.state[other]
-    return (
-      <Button className='p-0 text-decoration-none' variant='link' size='sm' onClick={() => this.toggleLayout(other)}>
-        <FontAwesomeIcon icon={expanded ? 'compress' : 'expand'} fixedWidth /> {expanded ? 'Shrink' : 'Expand'}
-      </Button>
-    )
-  }
-
   handleSliderChangeComplete() {
     const sliderHandle = this.sliderRef.current?.querySelector('.rc-slider-handle')
     if (sliderHandle) {
@@ -441,7 +417,7 @@ class ReviewReplay extends Component {
 
       const buttons =
         this.props.event.selected_event.ts && !this.props.event.fetching ? (
-          <span>
+          <span className='replay-buttons'>
             <FontAwesomeIcon
               className='text-primary'
               key={`start_${this.props.cruise.id}`}
@@ -473,26 +449,23 @@ class ReviewReplay extends Component {
             />
           </span>
         ) : (
-          <span className='text-center'>
+          <span className='replay-buttons'>
             <FontAwesomeIcon icon='step-backward' /> <FontAwesomeIcon icon='backward' /> <FontAwesomeIcon icon='play' />{' '}
             <FontAwesomeIcon icon='forward' /> <FontAwesomeIcon icon='step-forward' />
           </span>
         )
 
       return (
-        <Card className='border-secondary p-1'>
-          <div className='d-flex justify-content-between text-primary'>
-            {cruiseStartTime}
+        <Card className='replay-controls'>
+          <div className='title-bar'>
+            <span className='replay-time'>{cruiseStartTime}</span>
             {buttons}
-            {cruiseEndTime}
+            <span className='replay-time'>{cruiseEndTime}</span>
           </div>
-          <div className='d-flex justify-content-between' ref={this.sliderRef}>
+          <div className='title-bar' ref={this.sliderRef}>
             <SliderWithTooltip
-              className='mx-2'
               value={this.state.replayEventIndex}
               tipFormatter={this.sliderTooltipFormatter}
-              trackStyle={{ opacity: 0.5 }}
-              railStyle={{ opacity: 0.5 }}
               onBeforeChange={this.handleReviewReplayPause}
               onChange={this.handleSliderChange}
               onAfterChange={this.handleSliderChangeComplete}
@@ -506,22 +479,25 @@ class ReviewReplay extends Component {
 
   renderEventListHeader() {
     return (
-      <div>
-        Filtered Events
-        <span className='float-end'>
-          <span className='me-2 text-primary clickable' style={{ fontSize: '.85rem' }} onClick={this.toggleASNAP}>
-            {this.props.event.hideASNAP ? 'Show ASNAP' : 'Hide ASNAP'}
-          </span>
-          <ExportDropdown
-            id='dropdown-download'
-            disabled={this.props.event.fetching}
-            hideASNAP={this.props.event.hideASNAP}
-            eventFilter={this.props.event.eventFilter}
-            loweringID={this.props.lowering.id}
-            prefix={this.props.lowering.lowering_id}
-          />
+      <EventListHeader
+        eventFilter={this.props.event.eventFilter}
+        disabled={this.props.event.fetching}
+        filterOpen={this.state.filterOpen}
+        onToggleFilter={() => this.setState((prevState) => ({ filterOpen: !prevState.filterOpen }))}
+        onChangeFilter={this.updateEventFilter}
+      >
+        <span className='clickable' onClick={this.toggleASNAP}>
+          {this.props.event.hideASNAP ? 'Show ASNAP' : 'Hide ASNAP'}
         </span>
-      </div>
+        <ExportDropdown
+          id='dropdown-download'
+          disabled={this.props.event.fetching}
+          hideASNAP={this.props.event.hideASNAP}
+          eventFilter={this.props.event.eventFilter}
+          loweringID={this.props.lowering.id}
+          prefix={this.props.lowering.lowering_id}
+        />
+      </EventListHeader>
     )
   }
 
@@ -561,12 +537,7 @@ class ReviewReplay extends Component {
             <OverlayTrigger placement='top' overlay={<Tooltip id={`commentTooltip_${event.id}`}>Add Comment</Tooltip>}>
               <span onClick={() => this.handleEventCommentModal(index)} className='fa-layers fa-fw' role='button'>
                 <FontAwesomeIcon icon='comment' fixedWidth transform='grow-4' />
-                <FontAwesomeIcon
-                  style={active ? { color: 'var(--bs-gray-700' } : { color: 'var(--bs-gray-800' }}
-                  icon='plus'
-                  fixedWidth
-                  transform='shrink-4'
-                />
+                <FontAwesomeIcon className='add-comment-plus' icon='plus' fixedWidth transform='shrink-4' />
               </span>
             </OverlayTrigger>
           )
@@ -600,9 +571,18 @@ class ReviewReplay extends Component {
 
   renderEventCard() {
     return (
-      <Card className='border-secondary'>
+      <Card>
         <Card.Header>{this.renderEventListHeader()}</Card.Header>
-        <ListGroup variant='flush' tabIndex='-1'>
+        {this.state.filterOpen ? (
+          <EventFilterForm
+            disabled={this.props.event.fetching}
+            handlePostSubmit={this.updateEventFilter}
+            initialValues={this.props.event.eventFilter}
+            minDate={this.props.cruise.start_ts}
+            maxDate={this.props.cruise.stop_ts}
+          />
+        ) : null}
+        <ListGroup className='replay-event-list' variant='flush' tabIndex='-1'>
           {this.renderEvents()}
         </ListGroup>
       </Card>
@@ -610,93 +590,51 @@ class ReviewReplay extends Component {
   }
 
   render() {
-    const cardProps = { minimizedCards: this.state.minimizedCards, onToggle: this.handleCardToggle, sm: 4, lg: 3 }
-    const { event_free_text } = this.props.event.selected_event
-
-    const image_data_sources = this.props.event.selected_event.aux_data
-      ? this.props.event.selected_event.aux_data.filter((aux_data) => IMAGES_AUX_DATA_SOURCES.includes(aux_data.data_source))
-      : []
-    const aux_data = this.props.event.selected_event.aux_data
-      ? this.props.event.selected_event.aux_data.filter((data) => !excludeAuxDataSources.includes(data.data_source))
-      : []
     const depth = formatEventDepth(this.props.event.selected_event)
     const eventDepth = depth ? `${depth} at this event` : null
-    const imageCount = image_data_sources.reduce((total, source) => total + imagePairs(source.data_array).length, 0)
-    aux_data.sort((a, b) => {
-      return AUX_DATA_SORT_ORDER.indexOf(a.data_source) < AUX_DATA_SORT_ORDER.indexOf(b.data_source) ? -1 : 1
-    })
 
     // On wide windows a closed section is a drawer at its side of the open one
     const { mapOpen, detailsOpen } = this.state
-    const layout = mapOpen && detailsOpen ? 'side-by-side' : mapOpen ? 'map-only' : detailsOpen ? 'details-only' : ''
+    const layout = mapOpen && detailsOpen ? 'side-by-side' : mapOpen ? 'right-only' : detailsOpen ? 'left-only' : ''
 
     return (
-      <div className='pt-2 px-1'>
+      <div className='page-content'>
         <EventCommentModal />
         <ImagePreviewModal />
         <div className={`review-replay-main ${mapOpen || detailsOpen ? 'open' : ''}`}>
-          <div className='d-flex flex-wrap justify-content-between align-items-center mb-2 px-1'>
-            <ButtonToolbar className='align-items-center'>
-              <span onClick={() => this.props.gotoCruiseMenu()} className='text-warning'>
-                {this.props.cruise.cruise_id || 'Loading...'}
-              </span>
-              <FontAwesomeIcon icon='chevron-right' fixedWidth />
-              <span className='text-warning'>{this.props.lowering.lowering_id || 'Loading...'}</span>
-              <FontAwesomeIcon icon='chevron-right' fixedWidth />
-              <ReviewDropdown loweringID={this.props.lowering.id} activeMode={'Replay'} />
-            </ButtonToolbar>
+          <LoweringHeader cruise={this.props.cruise} lowering={this.props.lowering} view='Replay' onChangeView={() => this.openGallery()}>
             {this.props.event.selected_event.ts ? (
               <span className='review-replay-event'>
                 <b>{this.props.event.selected_event.event_value}</b> <i>{this.props.event.selected_event.event_author}</i> @{' '}
                 {this.props.event.selected_event.ts}
               </span>
             ) : null}
-          </div>
-          <div className={`review-replay-panels ${layout}`}>
+          </LoweringHeader>
+          <div className={`section-panels ${layout}`}>
             <CollapsibleSection
               title='Event details'
-              className='details-section'
-              summary={`${count(imageCount, 'image')}, ${count(aux_data.length, 'data source')}`}
+              className='details-section left-section'
+              summary={eventDetailsSummary(this.props.event.selected_event)}
               open={detailsOpen}
               onToggle={() => this.toggleLayout('detailsOpen')}
-              actions={<span className='d-none d-xl-flex'>{this.renderExpandButton('mapOpen')}</span>}
             >
-              <Card.Body className='event-details-body pt-2 pb-0'>
-                <Row className={`event-details-images images-${Math.min(imageCount, 4)}`}>
-                  <ImageryCards
-                    image_data_sources={image_data_sources}
-                    onClick={this.handleImagePreviewModal}
-                    primaryImages={this.state.primaryImages}
-                    onMakePrimary={imageCount === 3 ? this.handleMakePrimary : undefined}
-                    sm={4}
-                    lg={3}
-                  />
-                </Row>
-                <Row className='event-details-data'>
-                  <EventOptionsCard event={this.props.event.selected_event} {...cardProps} />
-                  {event_free_text ? (
-                    <DataCard name='event_free_text' title='Free-form Text' {...cardProps}>
-                      {event_free_text}
-                    </DataCard>
-                  ) : null}
-                  <EventCommentCard event={this.props.event.selected_event} {...cardProps} />
-                  <AuxDataCards aux_data={aux_data} {...cardProps} />
-                </Row>
-              </Card.Body>
+              <EventDetails
+                event={this.props.event.selected_event}
+                minimizedCards={this.state.minimizedCards}
+                primaryImages={this.state.primaryImages}
+                onCardToggle={this.handleCardToggle}
+                onImageClick={this.handleImagePreviewModal}
+                onMakePrimary={this.handleMakePrimary}
+              />
             </CollapsibleSection>
             <CollapsibleSection
               title='Map and depth'
-              className='track-section'
+              className='track-section right-section'
               keepContent
               summary={eventDepth}
               open={mapOpen}
               onToggle={() => this.toggleLayout('mapOpen')}
-              actions={
-                <span className='d-flex align-items-center'>
-                  <span className='text-muted me-3'>{eventDepth}</span>
-                  {this.renderExpandButton('detailsOpen')}
-                </span>
-              }
+              actions={<span className='text-muted'>{eventDepth}</span>}
             >
               <TracklineMap
                 events={this.props.event.events}
@@ -715,24 +653,13 @@ class ReviewReplay extends Component {
           {this.renderControlsCard()}
         </div>
         <Row>
-          <Col className='px-1' sm={12} md={8} lg={9}>
+          <Col xs={12}>
             {this.renderEventCard()}
             <CustomPagination
-              className='mt-2'
               page={this.state.activePage}
               count={this.props.event.events.length}
               pageSelectFunc={this.handlePageSelect}
               maxPerPage={maxEventsPerPage}
-            />
-          </Col>
-          <Col className='px-1' sm={12} md={4} lg={3}>
-            <EventFilterForm
-              disabled={this.props.event.fetching}
-              hideASNAP={this.props.event.hideASNAP}
-              handlePostSubmit={this.updateEventFilter}
-              minDate={this.props.cruise.start_ts}
-              maxDate={this.props.cruise.stop_ts}
-              initialValues={this.props.event.eventFilter}
             />
           </Col>
         </Row>
@@ -746,7 +673,7 @@ ReviewReplay.propTypes = {
   cruise: PropTypes.object.isRequired,
   event: PropTypes.object.isRequired,
   eventUpdateReviewReplay: PropTypes.func.isRequired,
-  gotoCruiseMenu: PropTypes.func.isRequired,
+  gotoReviewGallery: PropTypes.func.isRequired,
   history: PropTypes.object.isRequired,
   initCruise: PropTypes.func.isRequired,
   initReviewReplay: PropTypes.func.isRequired,

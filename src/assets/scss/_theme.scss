@@ -1,0 +1,92 @@
+// Everything that gives this client its own look: its colors, corners and text sizes. Changing the
+// look starts here. The other files only use these values, see tokens.scss for the ones made from them.
+
+// Text, from strongest to quietest. Nothing is pure white, as that glares in a dark room.
+$white: #c6d1dc;
+$gray-300: #b9c6d2;
+$gray-400: #a1b1c1;
+$gray-500: #8a9db1;
+
+// Surfaces, from lightest to darkest
+$gray-600: #2b4157;
+$tile: #1c2e40;
+$gray-700: #142433;
+$gray-800: #101d2a;
+$gray-900: #0c1722;
+$body-bg: #0a131d;
+
+// Lines between things, drawn partly transparent
+$line: #5d7d9b;
+
+// What can be clicked is $blue (primary), what is selected or current is $yellow (warning)
+$blue: #35b0cf;
+$green: #86c440;
+$red: #e8596c;
+$yellow: #dd9b54;
+$cyan: #a996f5;
+
+// Solid buttons: mid-tones that are easy to tell apart, all with light text
+$button-colors: (
+  primary: #125d76,
+  success: #356015,
+  info: #5b46a3,
+  warning: #814707,
+  danger: #9a2e40,
+  secondary: #40586f,
+  light: #21364a,
+  dark: #5b544c
+);
+
+// Charts and the map, read by theme_colors.js
+$chart-colors: (
+  depth: $blue,
+  line: $gray-600,
+  label: $gray-400,
+  title: $gray-500,
+  button: $gray-800,
+  here: #f3ab5d,
+  track: #ffd24d,
+  box: #dbe3ea
+);
+
+$radius: 2px;
+$headings-color: $gray-300;
+$headings-font-weight: 400;
+$h1-font-size: 2.25rem;
+$h2-font-size: 2rem;
+$h3-font-size: 1.75rem;
+$h4-font-size: 1.5rem;
+$h5-font-size: 1.2rem;
+
+// The same values under the names that Bootstrap uses
+$border-radius: $radius;
+$border-radius-sm: $radius;
+$border-radius-lg: $radius;
+$btn-border-radius: $radius;
+$input-border-radius: $radius;
+$card-border-radius: $radius;
+$card-inner-border-radius: 1px;
+$card-border-color: rgba($line, .32);
+$card-cap-bg: transparent;
+$input-bg: $gray-900;
+$input-color: $gray-300;
+$input-border-color: $gray-600;
+$input-border-width: 1px;
+$input-disabled-bg: $gray-800;
+$form-select-input-bg: $gray-900;
+$form-check-input-bg: $gray-900;
+$form-check-input-border: 1px solid $gray-500;
+$table-border-color: $gray-600;
+$table-color: $gray-300;
+$dropdown-border-color: $gray-600;
+$dropdown-divider-bg: $gray-600;
+$modal-content-bg: $gray-700;
+$modal-content-border-color: $gray-600;
+$modal-header-border-color: $gray-600;
+$list-group-color: $gray-300;
+$list-group-bg: transparent;
+$list-group-border-color: rgba($gray-600, .5);
+$list-group-active-bg: rgba($blue, .18);
+$list-group-active-border-color: rgba($blue, .18);
+$list-group-active-color: $white;
+$link-decoration: none;

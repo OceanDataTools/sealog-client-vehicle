@@ -9,7 +9,7 @@ class AuxDataCard extends Component {
       return (
         <div key={`${this.props.aux_data.data_source}_data_point_${index}`}>
           <span className='data-name'>{data.data_name.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}:</span>{' '}
-          <span className='float-end' style={{ wordWrap: 'break-word' }}>
+          <span className='data-value'>
             {data.data_value} {data.data_uom}
           </span>
           <br />

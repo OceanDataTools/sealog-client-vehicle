@@ -160,7 +160,7 @@ class Footer extends Component {
           {freeSpaceStatus}
         </Navbar.Text>
         <NavbarCollapse id='responsive-navbar-nav' className='justify-content-end'>
-          <Nav className='justify-content-end me-4' style={{ width: '100%' }}>
+          <Nav className='justify-content-end me-4'>
             <span>
               <Link
                 className='text-link text-primary me-1'

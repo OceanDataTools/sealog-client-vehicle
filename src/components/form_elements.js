@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Alert, Col, Dropdown, Form, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import Datetime from 'react-datetime'
 import moment from 'moment'
@@ -7,6 +7,9 @@ import { updateSyncErrors, updateSyncWarnings } from 'redux-form'
 
 export const dateFormat = 'YYYY-MM-DD'
 export const timeFormat = 'HH:mm:ss'
+
+const CALENDAR_HEIGHT = 290
+const FOOTER_HEIGHT = 40
 
 // With enableReinitialize, redux-form skips sync validation when it loads
 // another record, leaving the previous record's errors and warnings (e.g. the
@@ -40,6 +43,7 @@ export const renderTextField = ({
   required,
   meta: { touched, error, warning },
   type = 'text',
+  note,
   disabled = false,
   xs = 12,
   sm = 12,
@@ -63,6 +67,7 @@ export const renderTextField = ({
         {error}
         {warning}
       </Form.Control.Feedback>
+      {note ? <Form.Text>{note}</Form.Text> : null}
     </Form.Group>
   )
 }
@@ -161,11 +166,11 @@ export const renderColorSelectField = ({
           id={input.name}
           variant={input.value || defaultColor || 'outline-secondary'}
           disabled={disabled}
-          className='w-100 d-flex justify-content-between align-items-center'
+          className='color-select-toggle'
         >
           {input.value || defaultLabel}
         </Dropdown.Toggle>
-        <Dropdown.Menu className='color-select-menu w-100'>
+        <Dropdown.Menu className='color-select-menu'>
           {addDefaultOption ? (
             <Dropdown.Item eventKey='' active={!input.value} className={defaultColor ? `btn-${defaultColor}` : undefined}>
               {defaultColor ? defaultLabel : <>&nbsp;</>}
@@ -178,11 +183,7 @@ export const renderColorSelectField = ({
           ))}
         </Dropdown.Menu>
       </Dropdown>
-      {touched && error ? (
-        <div className='text-danger' style={{ fontSize: '.7rem' }}>
-          {error}
-        </div>
-      ) : null}
+      {touched && error ? <div className='field-error'>{error}</div> : null}
     </Form.Group>
   )
 }
@@ -206,12 +207,21 @@ const DateTimeInput = ({ input, dateFormat, timeFormat, disabled }) => {
   // Holds the typed text until the form has the new value. Without it the old
   // value is briefly put back, which moves the cursor to the end.
   const [typed, setTyped] = useState(null)
+  const [openUp, setOpenUp] = useState(false)
+  const wrapper = useRef(null)
   useEffect(() => setTyped(null), [input.value])
 
   const format = timeFormat ? `${dateFormat} ${timeFormat}` : dateFormat
   const complete = isCompleteDate(input.value)
   const value = complete ? moment.utc(input.value).format(format) : null
   const text = typed ?? value ?? input.value ?? ''
+
+  // Open the calendar above the field when it doesn't fit between the field and the footer
+  const handleOpen = () => {
+    const { top, bottom } = wrapper.current.getBoundingClientRect()
+    const below = window.innerHeight - FOOTER_HEIGHT - bottom
+    setOpenUp(below < CALENDAR_HEIGHT && top > below)
+  }
 
   // Accept times typed without seconds or milliseconds
   const handleBlur = () => {
@@ -224,16 +234,19 @@ const DateTimeInput = ({ input, dateFormat, timeFormat, disabled }) => {
   }
 
   return (
-    <Datetime
-      className='rdtPicker-sealog'
-      utc={true}
-      value={value}
-      onChange={input.onChange}
-      dateFormat={dateFormat}
-      timeFormat={timeFormat}
-      inputProps={{ disabled, onChange: (event) => setTyped(event.target.value), onBlur: handleBlur }}
-      renderInput={(props) => <input {...props} name={input.name} value={text} />}
-    />
+    <div ref={wrapper}>
+      <Datetime
+        className={`rdtPicker-sealog ${openUp ? 'open-up' : ''}`}
+        utc={true}
+        value={value}
+        onChange={input.onChange}
+        onOpen={handleOpen}
+        dateFormat={dateFormat}
+        timeFormat={timeFormat}
+        inputProps={{ disabled, onChange: (event) => setTyped(event.target.value), onBlur: handleBlur }}
+        renderInput={(props) => <input {...props} name={input.name} value={text} />}
+      />
+    </div>
   )
 }
 
@@ -266,13 +279,7 @@ export const renderDatePicker = ({
         {requiredField}
       </Form.Label>
       <DateTimeInput input={input} dateFormat={dateFormat} timeFormat={false} disabled={disabled} />
-      {error ? (
-        <div className={'w-100 mt-1 text-danger'} style={{ fontSize: '.7rem' }}>
-          {error}
-        </div>
-      ) : (
-        ''
-      )}
+      {error ? <div className='field-error w-100 mt-1'>{error}</div> : ''}
     </Form.Group>
   )
 }
@@ -302,13 +309,7 @@ export const renderDateTimePicker = ({
         </Form.Label>
       ) : null}
       <DateTimeInput input={input} dateFormat={dateFormat} timeFormat={timeFormat} disabled={disabled} />
-      {error ? (
-        <div className={'w-100 mt-1 text-danger'} style={{ fontSize: '.7rem' }}>
-          {error}
-        </div>
-      ) : (
-        ''
-      )}
+      {error ? <div className='field-error w-100 mt-1'>{error}</div> : ''}
     </Form.Group>
   )
 }
@@ -323,6 +324,8 @@ export const renderCheckboxGroup = ({
   disabled = false,
   inline = false,
   indication = false,
+  described = false,
+  note,
   xs = 12,
   sm = 12,
   md = 12,
@@ -360,6 +363,15 @@ export const renderCheckboxGroup = ({
       />
     )
 
+    if (described) {
+      return (
+        <React.Fragment key={`${label}.${index}`}>
+          {checkbox}
+          <span className='choice-description'>{option.description}</span>
+        </React.Fragment>
+      )
+    }
+
     return tooltip ? (
       <span key={`${label}.${index}`}>
         <OverlayTrigger placement='right' overlay={tooltip}>
@@ -379,14 +391,15 @@ export const renderCheckboxGroup = ({
           {requiredField}
         </span>{' '}
         {dirty && error && (
-          <span className='text-danger' style={{ fontSize: '.7rem' }}>
+          <span className='field-error'>
             {error}
             <br />
           </span>
         )}
       </Form.Label>
       <br />
-      {checkboxList}
+      {described ? <div className='described-choices'>{checkboxList}</div> : checkboxList}
+      {note ? <Form.Text>{note}</Form.Text> : null}
     </Form.Group>
   )
 }
@@ -473,7 +486,7 @@ export const renderRadioGroup = ({
           {requiredField}
         </span>{' '}
         {dirty && error && (
-          <span className='text-danger' style={{ fontSize: '.7rem' }}>
+          <span className='field-error'>
             {error}
             <br />
           </span>

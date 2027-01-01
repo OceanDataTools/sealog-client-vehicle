@@ -254,7 +254,7 @@ class RequiredAuxDataMonitor extends Component {
 
   render() {
     return (
-      <ToastContainer position='top-end' containerPosition='fixed' className='p-3' style={{ zIndex: 1100 }}>
+      <ToastContainer position='top-end' containerPosition='fixed'>
         <Toast key={this.state.toastId} show={this.state.showToast} onClose={this.handleToastClose} bg='warning'>
           <Toast.Header>
             <strong className='me-auto'>Missing Aux Data</strong>

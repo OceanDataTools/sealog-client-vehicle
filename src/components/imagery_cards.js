@@ -2,6 +2,7 @@ import React, { Component } from 'react'
 import PropTypes from 'prop-types'
 import { getImageUrl, handleMissingImage, imagePairs } from '../utils'
 import { Button, Card, Col, Image } from 'react-bootstrap'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 class ImageryCard extends Component {
   constructor(props) {
@@ -10,6 +11,13 @@ class ImageryCard extends Component {
     this.state = { validImage: true }
     this.handleMissingImage = this.handleMissingImage.bind(this)
     this.handleOnClick = this.handleOnClick.bind(this)
+  }
+
+  componentDidUpdate(prevProps) {
+    // Another image may be available even if the last one wasn't
+    if (prevProps.filepath !== this.props.filepath) {
+      this.setState({ validImage: true })
+    }
   }
 
   handleMissingImage(ev) {
@@ -26,7 +34,7 @@ class ImageryCard extends Component {
   render() {
     return (
       <Col
-        className='px-1 pb-2'
+        className='event-image-col'
         key={this.props.source}
         sm={this.props.sm || 6}
         md={this.props.md || 4}
@@ -35,11 +43,17 @@ class ImageryCard extends Component {
       >
         <Card className='event-image-data-card' id={`image_${this.props.source}`}>
           <Image fluid onError={this.handleMissingImage} src={this.props.filepath} onClick={this.handleOnClick} />
-          <div className='d-flex justify-content-between px-2'>
+          <div className='event-image-caption'>
             <span className='text-truncate'>{this.props.source}</span>
             {this.props.onMakePrimary ? (
-              <Button className='make-primary p-0 ms-2 text-decoration-none' variant='link' onClick={this.props.onMakePrimary}>
-                Make primary
+              <Button
+                className='make-primary'
+                variant='link'
+                title='Make primary'
+                aria-label={`Make ${this.props.source} primary`}
+                onClick={this.props.onMakePrimary}
+              >
+                {this.props.small ? <FontAwesomeIcon icon='expand' fixedWidth /> : 'Make primary'}
               </Button>
             ) : null}
           </div>
@@ -54,6 +68,7 @@ ImageryCard.propTypes = {
   filepath: PropTypes.string.isRequired,
   onClick: PropTypes.func,
   onMakePrimary: PropTypes.func,
+  small: PropTypes.bool,
   sm: PropTypes.number,
   md: PropTypes.number,
   lg: PropTypes.number,
@@ -82,6 +97,7 @@ class ImageryCards extends Component {
         filepath={getImageUrl(filename)}
         onClick={() => this.props.onClick(source, filename)}
         onMakePrimary={onMakePrimary && index > 0 ? () => onMakePrimary(source) : undefined}
+        small={images.length > 4}
         key={key}
         sm={this.props.sm}
         md={this.props.md}

@@ -1,0 +1,183 @@
+// Classes that any page can use
+
+.clickable { cursor: pointer; }
+.text-link { color: inherit; text-decoration: inherit; }
+.small-label { @include small-label; }
+.field-error { font-size: .7rem; color: $danger; }
+.disabled-record { text-decoration: line-through; }
+// Text with its own line breaks, and long words such as tokens
+.keep-lines { white-space: pre-wrap; }
+.break-words { overflow-wrap: break-word; }
+// Lists in a form or dialog that scroll by themselves
+.scroll-list { max-height: 8rem; overflow-y: auto; }
+.scroll-list-tall { max-height: 14rem; overflow-y: auto; }
+
+// The page between the header and footer
+.page { padding-bottom: $page-bottom; }
+.page-narrow { max-width: 1200px; }
+.page-content { padding: $gap .25rem 0; }
+
+.site-header {
+  margin-bottom: $gap;
+  padding-top: .2rem;
+  padding-bottom: .2rem;
+  border-bottom: 1px solid $hairline;
+
+  .navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 700;
+    color: $white;
+
+    &::before {
+      content: '';
+      display: inline-block;
+      width: 1.875rem;
+      height: 1.875rem;
+      margin-right: .75rem;
+      background: center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%223%22%20fill%3D%22%230c1722%22/%3E%3Cpath%20d%3D%22M32%204v12%22%20stroke%3D%22%23f3ab5d%22%20stroke-width%3D%224%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2216%22%20width%3D%2244%22%20height%3D%2215%22%20rx%3D%221%22%20fill%3D%22%23f3ab5d%22/%3E%3Cpath%20d%3D%22M14%2031v21M50%2031v21M8%2053h48%22%20stroke%3D%22%23dbe4ed%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2241%22%20r%3D%227%22%20fill%3D%22%23dbe4ed%22/%3E%3C/svg%3E");
+      border-radius: $radius;
+      box-shadow: 0 0 0 1px rgba($warning, .7);
+    }
+  }
+}
+.footer {
+  min-height: $footer-height;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: .85rem;
+  color: $gray-400;
+  background-color: $body-bg;
+  border-top: 1px solid $hairline;
+
+  .navbar-text { padding: .2rem 0; }
+  .text-muted { color: $gray-400 !important; }
+  .navbar-nav { width: 100%; }
+}
+
+// A title bar with things on both sides
+.title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+// Message when a list has nothing in it
+.empty-list { padding: .3rem $gap .6rem; color: $gray-500; }
+
+// Chooses a button color: each choice has its own color, also when hovered
+.color-select-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: .25rem .75rem;
+  font-size: .9rem;
+}
+.color-select-menu {
+  width: 100%;
+
+  .dropdown-item {
+    color: var(--bs-btn-color);
+    background-color: var(--bs-btn-bg);
+
+    &:hover,
+    &:focus,
+    &.active { filter: brightness(.9); }
+  }
+}
+
+// Saves as a file, in several formats
+.export-toggle.btn.dropdown-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: 1.5rem;
+  padding: 0 .35rem;
+  line-height: 1.5rem;
+  border: 0;
+  @include hover-tint;
+
+  &.show { color: $white; background: rgba($primary, $tint); }
+  &::after { margin-left: .3rem; }
+  svg { width: 1rem; height: 1rem; }
+}
+
+// The download button in the corner of an image. It covers the image itself, which can be narrower
+// or lower than its space.
+.image-download {
+  position: absolute;
+  inset: 0;
+  width: min(100cqw, 100cqh * var(--image-ratio));
+  aspect-ratio: var(--image-ratio);
+  margin: auto;
+  pointer-events: none;
+
+  button {
+    position: absolute;
+    top: $gap;
+    right: $gap;
+    width: 2.25rem;
+    height: 2.25rem;
+    color: $white;
+    background: rgba($gray-900, .65);
+    border: 0;
+    border-radius: $radius;
+    pointer-events: auto;
+    @include centered;
+
+    &:hover,
+    &:focus-visible { background: $primary; outline: 0; }
+  }
+}
+.image-preview {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+
+  .image-download { width: 100%; aspect-ratio: auto; }
+}
+.attachment-thumbnail {
+  width: 48px;
+  height: 48px;
+  margin-right: 8px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+// Text that is cut off after some lines until it's expanded
+.expandable-text {
+  > div { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .clamped { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+// What an export script writes
+.export-output {
+  height: 45vh;
+  margin: 0;
+  padding: $gap;
+  overflow: auto;
+  font-size: .8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: $gray-300;
+  background: $gray-900;
+  border: 1px solid $hairline;
+  border-radius: $radius;
+}
+.export-note { margin-top: $gap; font-size: .85rem; color: $gray-400; }
+.import-reasons {
+  margin-top: $gap;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+
+  ul { margin: 0; padding-left: 1.2rem; }
+  .scroll-list { color: $gray-500; }
+}
+
+// Login pages
+.login-card { width: 15rem; min-width: 15rem; }
+.login-image { width: 250px; }
+.login-text { width: 18rem; min-width: 18rem; white-space: pre-wrap; }
+.profile-card { width: 18rem; min-width: 18rem; }
+.set-next-column { width: 260px; }

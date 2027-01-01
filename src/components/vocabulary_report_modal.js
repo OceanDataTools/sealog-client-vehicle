@@ -8,8 +8,8 @@ import * as mapDispatchToProps from '../actions'
 
 // What a refresh, import or URL pull changed, one section per vocabulary
 class VocabularyReportModal extends Component {
-  handleTemplateSelect(id) {
-    this.props.initEventTemplate(id)
+  async handleTemplateSelect(id) {
+    await this.props.initEventTemplate(id)
     this.props.gotoEventTemplates()
     this.props.handleHide()
   }
@@ -29,9 +29,7 @@ class VocabularyReportModal extends Component {
           {label}: {notations.length}
           {note && <span className='text-muted'> ({note})</span>}
         </summary>
-        <small className='d-block ps-3' style={{ maxHeight: '10em', overflowY: 'auto' }}>
-          {notations.join(', ')}
-        </small>
+        <small className='scroll-list d-block ps-3'>{notations.join(', ')}</small>
       </details>
     )
   }
@@ -101,7 +99,7 @@ class VocabularyReportModal extends Component {
 
     return (
       <Modal size='lg' show={show} onHide={handleHide}>
-        <Modal.Header className='bg-light' closeButton>
+        <Modal.Header closeButton>
           <Modal.Title>{title}</Modal.Title>
         </Modal.Header>
         <Modal.Body>{reports.map((report) => this.renderReport(report))}</Modal.Body>

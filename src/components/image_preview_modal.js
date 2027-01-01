@@ -1,10 +1,8 @@
 import React, { Component } from 'react'
 import PropTypes from 'prop-types'
-import { Modal, Image } from 'react-bootstrap'
+import { Modal } from 'react-bootstrap'
 import { connectModal } from 'redux-modal'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { handle_image_file_download } from '../api'
-import { handleMissingImage, getImageUrl } from '../utils'
+import DownloadableImage from './downloadable_image'
 
 class ImagePreviewModal extends Component {
   constructor(props) {
@@ -23,20 +21,14 @@ class ImagePreviewModal extends Component {
     if (name) {
       return (
         <Modal size='xl' show={show} onHide={handleHide}>
-          <Modal.Header className='bg-light' closeButton>
-            <Modal.Title as='h5'>
-              Image Preview - {this.props.name}{' '}
-              <FontAwesomeIcon
-                onClick={() => handle_image_file_download(this.props.filepath)}
-                className='text-primary'
-                icon='download'
-                fixedWidth
-              />
-            </Modal.Title>
+          <Modal.Header closeButton>
+            <Modal.Title as='h5'>Image Preview - {this.props.name}</Modal.Title>
           </Modal.Header>
           <Modal.Body>
             <div className='text-center'>
-              <Image fluid src={getImageUrl(this.props.filepath)} onError={handleMissingImage} />
+              <div className='image-preview'>
+                <DownloadableImage className='img-fluid' filename={this.props.filepath} alt={name} />
+              </div>
             </div>
           </Modal.Body>
         </Modal>

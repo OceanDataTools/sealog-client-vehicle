@@ -1,0 +1,75 @@
+// The logging page
+
+// Template buttons
+button.btn-template {
+  min-width: 70px;
+  margin-top: .4rem;
+  margin-right: .4rem;
+  padding-top: .7rem;
+  padding-bottom: .7rem;
+  font-size: .85rem;
+  font-weight: 700;
+}
+
+.event-logging { display: flex; flex-direction: column; gap: $gap; padding: 0 .25rem; }
+.event-logging-panels { display: flex; flex-direction: column; gap: $gap; }
+.history-section .collapsible-section-body { display: flex; flex-direction: column; }
+.event-history-list { font-size: .8rem; }
+.latest-event-summary { min-width: 0; color: $gray-400; @include truncate; }
+
+.event-history-nav {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .2rem $gap;
+  background: transparent;
+  border-top-color: $row-line;
+
+  .btn {
+    padding: .15rem .6rem;
+    font-size: .85rem;
+    font-weight: 700;
+    color: $primary;
+    @include hover-tint;
+
+    &:disabled { @include unavailable; }
+  }
+}
+
+@include side-by-side {
+  .event-logging { @include fill-window(12px); @include ends-at-footer; }
+  .event-logging-panels.section-panels {
+    // The same height for every event, so that the history doesn't move when one is logged.
+    // Without the history it gets the rest of the window.
+    .details-section.open { flex: 0 0 clamp(220px, 32vh, 420px); }
+    &:not(:has(.history-section.open)) .details-section.open { flex: 1 0 220px; }
+    .history-section.open { flex: 1 0 200px; }
+    .history-section .collapsible-section-body { overflow: hidden; }
+    .event-history-list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+    .event-filter-form,
+    .event-history-nav { flex: none; }
+
+    // The images are as wide as the height allows (for 16:9), and the data uses the rest in columns
+    .details-section .collapsible-section-body { container-type: size; }
+    .event-details-body { overflow-y: auto; }
+    .event-details-images {
+      position: sticky;
+      top: 0;
+      flex: 0 0 62%;
+      flex-basis: min(62%, calc(var(--image-columns) * ((100cqh / var(--image-rows) - 32px) * 16 / 9 + 8px)));
+      grid-template: repeat(var(--image-rows), minmax(0, 1fr)) / repeat(var(--image-columns), minmax(0, 1fr));
+      align-content: stretch;
+      height: 100%;
+      overflow: hidden;
+    }
+    .event-details-data,
+    .event-details-images:empty + .event-details-data {
+      flex: 1 1 0;
+      align-self: flex-start;
+      min-width: 0;
+      overflow: visible;
+      columns: 260px;
+      column-gap: 0;
+    }
+  }
+}

@@ -145,7 +145,6 @@ class EventTemplateList extends Component {
       if (sorted_categories.length > 0) {
         return (
           <Tabs
-            className='category-tab'
             variant='pills'
             transition={false}
             activeKey={this.state.active_template_category ? this.state.active_template_category : sorted_categories[0]}
@@ -223,7 +222,7 @@ class EventTemplateList extends Component {
 
     if (this.props.event_templates.length > 0) {
       return (
-        <div style={this.props.style}>
+        <div>
           <EventTemplateOptionsModal handleUpdateEvent={this.props.updateEvent} handleDeleteEvent={this.props.deleteEvent} />
           {this.renderEventTemplates()}
         </div>
@@ -241,7 +240,6 @@ EventTemplateList.propTypes = {
   event_templates: PropTypes.array.isRequired,
   fetchEventTemplates: PropTypes.func.isRequired,
   showModal: PropTypes.func.isRequired,
-  style: PropTypes.string,
   updateEvent: PropTypes.func.isRequired
 }
 

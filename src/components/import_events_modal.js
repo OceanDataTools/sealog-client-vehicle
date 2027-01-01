@@ -115,7 +115,7 @@ class ImportEventsModal extends Component {
 
     return (
       <Modal show={show} onHide={this.handleHideCustom}>
-        <Modal.Header className='bg-light' closeButton>
+        <Modal.Header closeButton>
           <Modal.Title>Import Events</Modal.Title>
         </Modal.Header>
 

@@ -1,0 +1,77 @@
+// The replay page, and the header it shares with the gallery
+
+.lowering-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .75rem;
+  min-height: 1.75rem;
+  margin-bottom: $gap;
+  padding: 0 .25rem;
+}
+.lowering-header-id { font-size: 1.15rem; font-weight: 700; color: $warning; }
+.lowering-header-info { margin-left: auto; }
+
+// Buttons of which one is chosen: Replay or Gallery, and the gallery's cameras
+.view-tabs,
+.gallery-cameras {
+  display: flex;
+  gap: .15rem;
+
+  button {
+    padding: 0 .5rem;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 700;
+    line-height: 1.5rem;
+    @include plain-button;
+
+    &[aria-pressed=true],
+    &[aria-current=page] { color: $warning; background: rgba($warning, .12); }
+  }
+}
+
+.review-replay-main {
+  .collapsible-section,
+  > .card { margin-bottom: $gap; }
+}
+.right-only .trackline-map { height: 70vh; }
+
+.replay-controls {
+  padding: .15rem $gap .1rem;
+  overflow: visible;
+
+  svg { @include icon-box; }
+  svg[role=button] { cursor: pointer; &:hover { background: rgba($primary, $tint); } }
+  svg:not([role=button]) { color: $gray-600; }
+  .replay-buttons { display: flex; align-items: center; gap: .15rem; }
+  .rc-slider { height: 16px; margin: 0; padding: 6px 0; cursor: pointer; border-radius: 0; }
+  .rc-slider-rail { background-color: $gray-600; border-radius: 1px; }
+  .rc-slider-track { background-color: $primary; border-radius: 1px; }
+  .rc-slider-handle {
+    width: 6px;
+    height: 16px;
+    margin-top: -6px;
+    background-color: $warning;
+    border: 0;
+    border-radius: 1px;
+    opacity: 1;
+    box-shadow: 0 0 0 2px $card-bg;
+
+    &:hover,
+    &:focus,
+    &:active,
+    &.rc-slider-handle-dragging { box-shadow: 0 0 0 2px $card-bg, 0 0 0 4px rgba($warning, .55); }
+  }
+}
+.replay-time { font-size: .85rem; font-variant-numeric: tabular-nums; color: $gray-400; }
+
+@include side-by-side {
+  .right-only .trackline-map { height: auto; }
+  .review-replay-main.open {
+    display: flex;
+    flex-direction: column;
+    min-height: 480px;
+    @include fill-window(12px);
+  }
+}

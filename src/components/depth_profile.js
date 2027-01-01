@@ -5,15 +5,13 @@ import moment from 'moment'
 import PropTypes from 'prop-types'
 import { get_events_by_lowering } from '../api'
 import { POSITION_DATASOURCES } from '../client_settings'
-import { highchartsTheme } from '../utils'
-
-Highcharts.setOptions(highchartsTheme)
+import { applyChartTheme, themeColor } from '../theme_colors'
 
 const SELECTED_LINE = 'selected_event'
 
 // The depth in a position record, or null. Records that are all zeros are from
 // before the vehicle had a fix.
-const recordDepth = ({ data_array }) => {
+export const recordDepth = ({ data_array }) => {
   const value = (name) => parseFloat((data_array.find((data) => data.data_name === name) || {}).data_value)
   const depth = value('depth')
   return Number.isFinite(depth) && (depth !== 0 || value('latitude') || value('longitude')) ? depth : null
@@ -34,6 +32,7 @@ export const formatEventDepth = (event) => {
 class DepthProfile extends Component {
   constructor(props) {
     super(props)
+    applyChartTheme(Highcharts)
 
     this.state = { options: null, loading: true }
     this.chartRef = React.createRef()
@@ -138,7 +137,7 @@ class DepthProfile extends Component {
     if (this.props.selectedEvent.ts) {
       chart.xAxis[0].addPlotLine({
         id: SELECTED_LINE,
-        color: '#FF8800',
+        color: themeColor('here'),
         width: 2,
         value: moment.utc(this.props.selectedEvent.ts).valueOf(),
         zIndex: 5

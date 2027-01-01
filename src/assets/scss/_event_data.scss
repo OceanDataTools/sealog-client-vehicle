@@ -1,0 +1,71 @@
+// An event's data and images, on the logging and replay pages and in the viewer
+
+// A tile with a small label, quiet names and strong values
+.event-data-col,
+.event-image-col { padding: 0 .25rem $gap; }
+.event-data-col { display: flex; }
+
+.event-data-card,
+.event-image-data-card {
+  --bs-card-bg: #{$tile};
+  border-color: transparent;
+}
+.event-data-card {
+  width: 100%;
+
+  > .card-header { padding: .35rem $gap .1rem; line-height: inherit; @include small-label; }
+  &.minimized > .card-header { padding-bottom: .35rem; }
+  > .card-body { padding: .05rem $gap .35rem; font-size: .8rem; color: $gray-300; }
+
+  .data-name { text-transform: capitalize; color: $gray-400; }
+  .data-value {
+    float: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: break-word;
+    color: $white;
+  }
+}
+// Minimizes the tile to its label
+.card > .card-header .event-data-card-toggle {
+  display: flex;
+  justify-content: space-between;
+  gap: 0;
+  width: 100%;
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+  text-transform: inherit;
+  border-width: 1px;
+
+  &:not(:hover, :focus-visible) { color: inherit; }
+}
+.event-image-data-card {
+  font-size: .8rem;
+  font-weight: 700;
+  color: $gray-400;
+  cursor: pointer;
+
+  &:hover { opacity: .7; }
+}
+.event-image-caption { display: flex; justify-content: space-between; padding: 0 $gap; }
+
+// Only where there is a larger image, see section_panels.scss
+.make-primary.btn {
+  display: none;
+  flex-shrink: 0;
+  margin-left: $gap;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+
+  &:hover,
+  &:focus-visible { color: $white; }
+
+  @include side-by-side { display: block; }
+}
+
+.card .event-details-body { padding: $gap 1rem 0; }
+.modal-body:has(> .row > .event-data-col, > .row .event-image-data-card) { padding: $gap 1rem 0; }

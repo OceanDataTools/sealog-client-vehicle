@@ -12,8 +12,9 @@ import {
   CLEAR_EVENT_ERROR,
 
 } from '../actions/types';
+import { savedEventFilter, savedHideASNAP } from '../utils';
 
-export default ( state={ selected_event: {}, events: [], eventFilter: {}, hideASNAP: false, fetching: false, event_error: '', event_error_id: 0}, action) => {
+export default ( state={ selected_event: {}, events: [], eventFilter: savedEventFilter('replay'), hideASNAP: savedHideASNAP('replay', false), fetching: false, event_error: '', event_error_id: 0}, action) => {
   switch(action.type){
 
     case INIT_EVENT:

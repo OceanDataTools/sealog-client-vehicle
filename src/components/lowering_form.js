@@ -1,7 +1,7 @@
 import React, { Component } from 'react'
 import { compose } from 'redux'
 import { connect } from 'react-redux'
-import { reduxForm, Field, change } from 'redux-form'
+import { reduxForm, Field, change, formValueSelector, getFormSyncErrors } from 'redux-form'
 import { Button, Card, Form, Row } from 'react-bootstrap'
 import {
   isValidDate,
@@ -17,10 +17,12 @@ import moment from 'moment'
 import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { FilePond } from 'react-filepond'
-import CopyLoweringToClipboard from './copy_lowering_to_clipboard'
 import { authorizationHeader, handle_lowering_file_delete, handle_lowering_file_download, LOWERING_ROUTE } from '../api'
 import { API_ROOT_URL, LOWERING_ID_PLACEHOLDER, LOWERING_ID_REGEX } from '../client_settings'
 import { _Lowering_, _lowering_ } from '../vocab'
+import HiddenSwitch from './hidden_switch'
+import FormTabs from './form_tabs'
+import LoweringMilestones, { fromFormValues, toFormValues, validateMilestones, TIME_FIELDS } from './lowering_milestones'
 import * as mapDispatchToProps from '../actions'
 
 const timeFormat = 'HH:mm'
@@ -30,26 +32,40 @@ class LoweringForm extends Component {
     super(props)
 
     this.state = {
-      filepondPristine: true
+      filepondPristine: true,
+      tab: 'details'
     }
 
-    this.handleSetLoweringStatsModal = this.handleSetLoweringStatsModal.bind(this)
+    this.changeValue = this.changeValue.bind(this)
+    this.bodyRef = React.createRef()
   }
 
   componentDidMount() {
     if (!this.props.lowering.id) {
-      const init_start_ts = moment.utc().set('second', 0).set('millisecond', 0)
-      const init_stop_ts = init_start_ts.clone().add(1, 'days')
-
-      this.props.dispatch(change('editLowering', 'start_ts', init_start_ts))
-      this.props.dispatch(change('editLowering', 'stop_ts', init_stop_ts))
+      this.initDates()
     }
   }
 
   componentDidUpdate(prevProps) {
     if (prevProps.lowering.id !== this.props.lowering.id) {
-      revalidateForm(this.props, validate, warn)
+      // Files that were added for the last one don't belong to this one
+      this.pond?.removeFiles()
+      this.setState({ filepondPristine: true })
+      if (this.props.lowering.id) {
+        revalidateForm(this.props, validate, warn)
+      } else {
+        this.initDates()
+      }
     }
+  }
+
+  // Of a new lowering
+  initDates() {
+    const init_start_ts = moment.utc().set('second', 0).set('millisecond', 0)
+    const init_stop_ts = init_start_ts.clone().add(1, 'days')
+
+    this.props.dispatch(change('editLowering', 'start_ts', init_start_ts))
+    this.props.dispatch(change('editLowering', 'stop_ts', init_stop_ts))
   }
 
   componentWillUnmount() {
@@ -66,7 +82,17 @@ class LoweringForm extends Component {
     })
   }
 
-  handleFormSubmit(formProps) {
+  changeValue(name, value) {
+    this.props.dispatch(change('editLowering', name, value))
+  }
+
+  handleTabSelect(tab) {
+    this.setState({ tab })
+    this.bodyRef.current.scrollTop = 0
+  }
+
+  handleFormSubmit(values) {
+    const formProps = fromFormValues(values)
     formProps.lowering_location = formProps.lowering_location || ''
     formProps.lowering_hidden = formProps.lowering_hidden || false
     formProps.lowering_additional_meta.lowering_description = formProps.lowering_additional_meta.lowering_description || ''
@@ -102,15 +128,15 @@ class LoweringForm extends Component {
     }
 
     this.pond.removeFiles()
-    this.props.handleFormSubmit()
+    this.setState({ filepondPristine: true })
   }
 
   renderFiles() {
     if (this.props.lowering.lowering_additional_meta && this.props.lowering.lowering_additional_meta.lowering_files) {
       let files = this.props.lowering.lowering_additional_meta.lowering_files.map((file, index) => {
         return (
-          <div className='pl-2' key={`file_${index}`}>
-            <a className='text-decoration-none' href='#' onClick={() => handle_lowering_file_download(file, this.props.lowering.id)}>
+          <div key={`file_${index}`}>
+            <a className='' href='#' onClick={() => handle_lowering_file_download(file, this.props.lowering.id)}>
               {file}
             </a>{' '}
             <FontAwesomeIcon onClick={() => this.handleFileDeleteModal(file)} className='text-danger' icon='trash' fixedWidth />
@@ -118,22 +144,24 @@ class LoweringForm extends Component {
         )
       })
 
-      return <div className='mb-2'>{files}</div>
+      return <div className='record-files'>{files}</div>
     }
 
     return null
   }
 
-  handleSetLoweringStatsModal() {
-    this.props.showModal('setLoweringStats', { lowering: this.props.lowering, handleLoweringForm: this.handleFormSubmit })
-  }
-
   render() {
     const { handleSubmit, pristine, reset, submitting, valid } = this.props
     const formHeader = (
-      <div>
-        {this.props.lowering.id ? 'Update' : 'Add'} {_Lowering_}
-        <span className='float-end'>{this.props.lowering.id ? <CopyLoweringToClipboard lowering={this.props.lowering} /> : null}</span>
+      <div className='record-header'>
+        {this.props.lowering.id ? (
+          <span>
+            {_Lowering_} <span className='text-warning'>{this.props.lowering.lowering_id}</span>
+          </span>
+        ) : (
+          <span>Add {_Lowering_}</span>
+        )}
+        {this.props.actions}
       </div>
     )
 
@@ -142,115 +170,138 @@ class LoweringForm extends Component {
       (this.props.lowering.id && this.props.roles && this.props.roles.some((item) => ['cruise_manager'].includes(item)))
     ) {
       const not_admin = !this.props.roles.includes('admin')
+      // Only admins can change the milestones, and a new lowering has none yet
+      const has_tabs = !not_admin && !!this.props.lowering.id
+      const show_milestones = has_tabs && this.state.tab === 'milestones'
       return (
-        <Card className='border-secondary'>
+        <Card>
           <Card.Header>{formHeader}</Card.Header>
-          <Card.Body>
-            <Form onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
-              <Row>
-                <Field
-                  name='lowering_id'
-                  component={renderTextField}
-                  label={`${_Lowering_} ID`}
-                  placeholder={LOWERING_ID_PLACEHOLDER ? LOWERING_ID_PLACEHOLDER : 'i.e. ROV-0042'}
-                  required={true}
-                  disabled={not_admin}
-                  sm={6}
-                  lg={6}
+          <Form className='record-form-fields' onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
+            {has_tabs ? (
+              <FormTabs
+                tabs={[
+                  { name: 'details', label: 'Details', error: this.props.tabErrors.details },
+                  { name: 'milestones', label: 'Milestones', error: this.props.tabErrors.milestones }
+                ]}
+                selected={this.state.tab}
+                onSelect={(tab) => this.handleTabSelect(tab)}
+              />
+            ) : null}
+            <Card.Body ref={this.bodyRef}>
+              {has_tabs ? (
+                <LoweringMilestones
+                  box={this.props.box}
+                  change={this.changeValue}
+                  lowering={this.props.lowering}
+                  times={this.props.times}
+                  visible={show_milestones}
                 />
-                <Field
-                  name='lowering_location'
-                  component={renderTextField}
-                  label={`${_Lowering_} Location`}
-                  placeholder='i.e. Kelvin Seamount'
-                  sm={6}
-                  lg={6}
-                />
-              </Row>
-              <Row>
-                <Field
-                  name='lowering_additional_meta.lowering_description'
-                  component={renderTextArea}
-                  label={`${_Lowering_} Description`}
-                  placeholder={`i.e. A brief description of the ${_Lowering_}`}
-                  rows={8}
-                />
-              </Row>
-              <Row>
-                <Field
-                  name='start_ts'
-                  component={renderDateTimePicker}
-                  label='Start Date/Time (UTC)'
-                  required={true}
-                  disabled={not_admin}
-                  sm={6}
-                  lg={6}
-                />
-                <Field
-                  name='stop_ts'
-                  component={renderDateTimePicker}
-                  label='Stop Date/Time (UTC)'
-                  required={true}
-                  disabled={not_admin}
-                  sm={6}
-                  lg={6}
-                />
-              </Row>
-              <Row>
-                <Field
-                  name='lowering_tags'
-                  component={renderTextArea}
-                  label={`${_Lowering_} Tags, comma delimited`}
-                  placeholder='i.e. coral,chemistry,engineering'
-                  rows={2}
-                />
-              </Row>
-              <Form.Label>{_Lowering_} Files</Form.Label>
-              {this.renderFiles()}
-              <FilePond
-                ref={(ref) => (this.pond = ref)}
-                allowMultiple={true}
-                maxFiles={5}
-                server={{
-                  url: API_ROOT_URL,
-                  process: {
-                    url: LOWERING_ROUTE + '/filepond/process/' + this.props.lowering.id,
-                    ...authorizationHeader()
-                  },
-                  revert: {
-                    url: LOWERING_ROUTE + '/filepond/revert',
-                    ...authorizationHeader()
-                  }
-                }}
-                onupdatefiles={() => {
-                  this.setState({ filepondPristine: false })
-                  this.props.dispatch(change('editLowering', 'lowering_additional_meta.lowering_files', true))
-                }}
-                disabled={this.props.lowering.id ? false : true}
-              ></FilePond>
+              ) : null}
+              <div className={show_milestones ? 'd-none' : ''}>
+                {not_admin ? null : <HiddenSwitch name='lowering_hidden' singular={_lowering_} />}
+                <Row>
+                  <Field
+                    name='lowering_id'
+                    component={renderTextField}
+                    label={`${_Lowering_} ID`}
+                    placeholder={LOWERING_ID_PLACEHOLDER ? LOWERING_ID_PLACEHOLDER : 'i.e. ROV-0042'}
+                    required={true}
+                    disabled={not_admin}
+                    sm={6}
+                    lg={6}
+                  />
+                  <Field
+                    name='lowering_location'
+                    component={renderTextField}
+                    label={`${_Lowering_} Location`}
+                    placeholder='i.e. Kelvin Seamount'
+                    sm={6}
+                    lg={6}
+                  />
+                </Row>
+                <Row>
+                  <Field
+                    name='lowering_additional_meta.lowering_description'
+                    component={renderTextArea}
+                    label={`${_Lowering_} Description`}
+                    placeholder={`i.e. A brief description of the ${_Lowering_}`}
+                    rows={8}
+                  />
+                </Row>
+                <Row>
+                  <Field
+                    name='start_ts'
+                    component={renderDateTimePicker}
+                    label='Start Date/Time (UTC)'
+                    required={true}
+                    disabled={not_admin}
+                    sm={6}
+                    lg={6}
+                  />
+                  <Field
+                    name='stop_ts'
+                    component={renderDateTimePicker}
+                    label='Stop Date/Time (UTC)'
+                    required={true}
+                    disabled={not_admin}
+                    sm={6}
+                    lg={6}
+                  />
+                </Row>
+                <Row>
+                  <Field
+                    name='lowering_tags'
+                    component={renderTextArea}
+                    label={`${_Lowering_} Tags, comma delimited`}
+                    placeholder='i.e. coral,chemistry,engineering'
+                    rows={2}
+                  />
+                </Row>
+                <Form.Label>{_Lowering_} Files</Form.Label>
+                {this.renderFiles()}
+                <FilePond
+                  ref={(ref) => (this.pond = ref)}
+                  allowMultiple={true}
+                  maxFiles={5}
+                  server={{
+                    url: API_ROOT_URL,
+                    process: {
+                      url: LOWERING_ROUTE + '/filepond/process/' + this.props.lowering.id,
+                      ...authorizationHeader()
+                    },
+                    revert: {
+                      url: LOWERING_ROUTE + '/filepond/revert',
+                      ...authorizationHeader()
+                    }
+                  }}
+                  onupdatefiles={(files) => {
+                    if (files.length) {
+                      this.setState({ filepondPristine: false })
+                      this.props.dispatch(change('editLowering', 'lowering_additional_meta.lowering_files', true))
+                    }
+                  }}
+                  disabled={this.props.lowering.id ? false : true}
+                ></FilePond>
+              </div>
+            </Card.Body>
+            <Card.Footer>
               {renderAlert(this.props.errorMessage)}
               {renderMessage(this.props.message)}
-              <div className='mt-4'>
-                {this.props.lowering.id && !not_admin ? (
-                  <Button variant='outline-warning' size='sm' onClick={this.handleSetLoweringStatsModal}>
-                    Milestones
-                  </Button>
-                ) : null}
+              <div className='record-form-buttons'>
+                <Button variant='text' size='sm' disabled={pristine || submitting} onClick={reset}>
+                  Reset Values
+                </Button>
                 <Button
-                  className='float-end'
-                  variant='outline-primary'
+                  variant='primary'
                   size='sm'
                   type='submit'
                   disabled={(submitting || !valid || pristine) && this.state.filepondPristine}
                 >
                   {this.props.lowering.id ? 'Update' : 'Add'}
                 </Button>
-                <Button className='me-1 float-end' variant='outline-secondary' size='sm' disabled={pristine || submitting} onClick={reset}>
-                  Reset Values
-                </Button>
               </div>
-            </Form>
-          </Card.Body>
+            </Card.Footer>
+          </Form>
         </Card>
       )
     } else {
@@ -264,12 +315,13 @@ class LoweringForm extends Component {
 }
 
 LoweringForm.propTypes = {
+  actions: PropTypes.node,
+  box: PropTypes.object,
   createLowering: PropTypes.func.isRequired,
   lowering: PropTypes.object.isRequired,
   lowerings: PropTypes.array,
   dispatch: PropTypes.func.isRequired,
   errorMessage: PropTypes.string.isRequired,
-  handleFormSubmit: PropTypes.func.isRequired,
   handleSubmit: PropTypes.func.isRequired,
   initLowering: PropTypes.func.isRequired,
   leaveLoweringForm: PropTypes.func.isRequired,
@@ -279,11 +331,17 @@ LoweringForm.propTypes = {
   roles: PropTypes.array,
   showModal: PropTypes.func.isRequired,
   submitting: PropTypes.bool.isRequired,
+  tabErrors: PropTypes.object.isRequired,
+  times: PropTypes.array.isRequired,
   updateLowering: PropTypes.func.isRequired,
   valid: PropTypes.bool.isRequired
 }
 
-const validate = (formProps) => {
+// What the milestones are checked against
+const checkedValues = ({ start_ts, stop_ts, lowering_additional_meta: { milestones, stats } = {} }) =>
+  JSON.stringify([start_ts, stop_ts, milestones, stats])
+
+const validate = (formProps, props) => {
   const errors = {}
 
   if (!formProps.lowering_id) {
@@ -310,6 +368,11 @@ const validate = (formProps) => {
     }
   }
 
+  // Milestones that were already wrong don't keep the other fields from being saved
+  if (formProps.id && (props.roles || []).includes('admin') && checkedValues(formProps) !== checkedValues(toFormValues(props.lowering))) {
+    errors.lowering_additional_meta = validateMilestones(formProps)
+  }
+
   return errors
 }
 
@@ -328,16 +391,24 @@ const warn = (formProps, props) => {
   return warnings
 }
 
+const selectValue = formValueSelector('editLowering')
+
+const hasErrors = (errors) => !!errors && Object.values(errors).some((error) => (typeof error === 'object' ? hasErrors(error) : !!error))
+
 const mapStateToProps = (state) => {
+  const { lowering_additional_meta: metaErrors, ...detailErrors } = getFormSyncErrors('editLowering')(state)
   let initialValues = {
-    ...{ lowering_additional_meta: {} },
-    ...state.lowering.lowering
+    ...{ lowering_hidden: false, lowering_additional_meta: {} },
+    ...toFormValues(state.lowering.lowering)
   }
 
   return {
     errorMessage: state.lowering.lowering_error,
     message: state.lowering.lowering_message,
+    box: selectValue(state, 'lowering_additional_meta.stats.bounding_box'),
     initialValues,
+    tabErrors: { details: hasErrors(detailErrors), milestones: hasErrors(metaErrors) },
+    times: TIME_FIELDS.map((name) => selectValue(state, name)),
     lowering: state.lowering.lowering,
     lowerings: state.lowering.lowerings,
     roles: state.user.profile.roles

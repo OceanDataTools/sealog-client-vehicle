@@ -21,7 +21,7 @@ class DataWipeModal extends Component {
     if (handleDelete) {
       return (
         <Modal show={show} onHide={handleHide}>
-          <Modal.Header className='bg-light' closeButton>
+          <Modal.Header closeButton>
             <Modal.Title>Confirm Wipe</Modal.Title>
           </Modal.Header>
 
@@ -31,7 +31,7 @@ class DataWipeModal extends Component {
             <Button variant='secondary' onClick={handleHide}>
               Cancel
             </Button>
-            <Button variant='success' onClick={this.handleConfirm}>
+            <Button variant='danger' onClick={this.handleConfirm}>
               Yup!
             </Button>
           </Modal.Footer>

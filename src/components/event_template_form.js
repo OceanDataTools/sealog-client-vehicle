@@ -20,10 +20,11 @@ import {
 import VocabularyOptionField, { clearVocabularyCache, VOCABULARY_OPTION_TYPES } from './vocabulary_option_field'
 import VisibilityValuesField, { asList } from './visibility_values_field'
 import TermSelectField from './term_select_field'
+import RecordAction from './record_action'
 import { get_sequences } from '../api'
+import { fillVocabularyValues, fromFormValues } from '../event_template_values'
 import { sequenceExample, sequenceRefs } from '../sequences'
 import * as mapDispatchToProps from '../actions'
-import { CREATE_EVENT_TEMPLATE_ERROR, UPDATE_EVENT_TEMPLATE_ERROR } from '../actions/types'
 import { DEFAULT_EVENT_TEMPLATE_BUTTON_COLOR, WS_ROOT_URL } from '../client_settings'
 import { connectWSClient } from '../utils'
 import {
@@ -163,6 +164,7 @@ class EventTemplateForm extends Component {
     // load as they mount, before componentDidMount
     clearVocabularyCache()
 
+    this.handleTest = this.handleTest.bind(this)
     this.renderOptions = this.renderOptions.bind(this)
     this.renderOptionOptions = this.renderOptionOptions.bind(this)
     this.renderVisibilityOptions = this.renderVisibilityOptions.bind(this)
@@ -224,136 +226,19 @@ class EventTemplateForm extends Component {
     this.props.leaveEventTemplateForm()
   }
 
+  // Opens the dialog of the logging page with what is in the form now, without logging anything
+  async handleTest(values) {
+    const eventTemplate = await fillVocabularyValues(fromFormValues(values), this.state.vocabularyRevision)
+    if (!this.unmounted) {
+      this.props.showModal('eventOptions', { eventTemplate, event: null })
+    }
+  }
+
   async handleFormSubmit(values) {
-    // A copy: the form keeps its values if the save fails, so they're fixed
-    // and sent again, and redux-form's own values mustn't be changed here
-    const formProps = JSON.parse(JSON.stringify(values))
-    formProps.system_template = formProps.system_template || false
-    formProps.disabled = formProps.disabled || false
-    formProps.admin_only = !formProps.system_template ? false : formProps.admin_only || false
-    formProps.template_categories = formProps.template_categories || []
+    const formProps = fromFormValues(values)
 
-    if (typeof formProps.template_categories === 'string') {
-      formProps.template_categories = formProps.template_categories.split(',').map((item) => item.trim().toLowerCase())
-    }
-
-    formProps.event_free_text_required = formProps.event_free_text_required || false
-    formProps.event_options = formProps.event_options || []
-
-    formProps.event_options = formProps.event_options.map((event_option) => {
-      event_option.event_option_allow_freeform = event_option.event_option_allow_freeform || false
-      event_option.event_option_required = event_option.event_option_required || false
-
-      // The server fills in sequence IDs when events are saved
-      if (event_option.event_option_type === 'sequence') {
-        event_option.event_option_default_value = ''
-        const conditions = (event_option.event_option_sequence_new_when || [])
-          .filter((condition) => condition && condition.event_option_name)
-          .map((condition) => ({
-            event_option_name: condition.event_option_name,
-            event_option_values: asList(condition.event_option_values)
-          }))
-        if (conditions.length) {
-          event_option.event_option_sequence_new_when = conditions
-        } else {
-          delete event_option.event_option_sequence_new_when
-        }
-
-        const entries = (event_option.event_option_sequences || [])
-          .filter((entry) => entry && entry.sequence)
-          .map((entry) => ({
-            sequence: entry.sequence,
-            when: (entry.when || [])
-              .filter((condition) => condition && condition.event_option_name)
-              .map((condition) => ({
-                event_option_name: condition.event_option_name,
-                event_option_values: asList(condition.event_option_values)
-              }))
-          }))
-        if (entries.length) {
-          event_option.event_option_sequences = entries
-        } else {
-          delete event_option.event_option_sequences
-        }
-
-        // With sequences by condition, the fallback can be left out
-        if (!event_option.event_option_sequence) {
-          delete event_option.event_option_sequence
-        }
-      } else {
-        delete event_option.event_option_sequence
-        delete event_option.event_option_sequence_new_when
-        delete event_option.event_option_sequences
-      }
-
-      // Values static text picks by condition: a term each with a
-      // vocabulary, else a value
-      if (event_option.event_option_type === 'static text') {
-        const vocab = event_option.event_option_vocab
-        const entries = (event_option.event_option_static_values || [])
-          .filter((entry) => entry && (vocab ? entry.term : entry.value))
-          .map((entry) => ({
-            ...(vocab ? { term: entry.term } : { value: entry.value }),
-            when: (entry.when || [])
-              .filter((condition) => condition && condition.event_option_name)
-              .map((condition) => ({
-                event_option_name: condition.event_option_name,
-                event_option_values: asList(condition.event_option_values)
-              }))
-          }))
-        if (entries.length) {
-          event_option.event_option_static_values = entries
-          // Its own term can be left out then
-          if (vocab && vocab.terms && !vocab.terms.length) {
-            event_option.event_option_vocab = { collection: vocab.collection }
-          }
-        } else {
-          delete event_option.event_option_static_values
-        }
-      } else {
-        delete event_option.event_option_static_values
-      }
-
-      // The server fills in the values of vocabulary options
-      if (!event_option.event_option_vocab || !VOCABULARY_OPTION_TYPES.includes(event_option.event_option_type)) {
-        delete event_option.event_option_vocab
-      } else {
-        event_option.event_option_values = []
-        if (event_option.event_option_type === 'static text') {
-          event_option.event_option_default_value = ''
-        }
-      }
-
-      if (['dropdown', 'checkboxes', 'radio buttons'].includes(event_option.event_option_type)) {
-        if (typeof event_option.event_option_values === 'string') {
-          event_option.event_option_values = event_option.event_option_values.split(',').map((item) => item.trim())
-        }
-      } else {
-        event_option.event_option_values = []
-      }
-
-      if (event_option.event_option_visibility) {
-        if (event_option.event_option_visibility.show_hide == 'always') {
-          delete event_option.event_option_visibility
-        } else {
-          if (typeof event_option.event_option_visibility.event_option_values === 'string') {
-            event_option.event_option_visibility.event_option_values = event_option.event_option_visibility.event_option_values
-              .split(',')
-              .map((item) => item.trim())
-          }
-        }
-      }
-
-      return event_option
-    })
-
-    const result = formProps.id ? await this.props.updateEventTemplate(formProps) : await this.props.createEventTemplate(formProps)
-
-    // Only after a save: refreshing the templates reinitializes the form from
-    // the stored template, which would drop the edits a failed save kept
-    if (!result || ![UPDATE_EVENT_TEMPLATE_ERROR, CREATE_EVENT_TEMPLATE_ERROR].includes(result.type)) {
-      this.props.handleFormSubmit()
-    }
+    // These also refresh the list after a save, but not after a failed one, as that would drop the edits
+    return formProps.id ? this.props.updateEventTemplate(formProps) : this.props.createEventTemplate(formProps)
   }
 
   // A static text option's terms by condition belong to its old vocabulary:
@@ -1036,15 +921,34 @@ class EventTemplateForm extends Component {
   }
 
   render() {
-    const { handleSubmit, pristine, reset, submitting, valid, initialValues } = this.props
-    const formHeader = <div>{this.props.event_template.id ? 'Update' : 'Add'} Event Template</div>
+    const { actions, event_template, handleSubmit, pristine, readOnly, reset, submitFailed, submitting, valid } = this.props
 
     if (this.props.roles && this.props.roles.some((item) => ['admin', 'cruise_manager', 'template_manager'].includes(item))) {
       return (
-        <Card className='border-secondary'>
-          <Card.Header>{formHeader}</Card.Header>
-          <Card.Body>
-            <Form onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
+        <Card>
+          <Card.Header>
+            <div className='record-header'>
+              {event_template.id ? (
+                <span>
+                  Template <span className='text-warning'>{event_template.event_name}</span>
+                </span>
+              ) : (
+                <span>Add Event Template</span>
+              )}
+              <span className='record-actions'>
+                <RecordAction
+                  icon='vial'
+                  label='Test'
+                  title='Opens it as on the logging page, without logging an event'
+                  disabled={submitting}
+                  onClick={handleSubmit(this.handleTest)}
+                />
+                {actions}
+              </span>
+            </div>
+          </Card.Header>
+          <Form className='record-form-fields' onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
+            <Card.Body as='fieldset' disabled={readOnly}>
               <Field name='id' component={renderHidden} />
               <Row>
                 <Field
@@ -1094,7 +998,7 @@ class EventTemplateForm extends Component {
                   {...SWITCH_COL}
                 />
                 <Field name='disabled' component={renderSwitch} label='Disable template' {...SWITCH_COL} />
-                {this.renderAdminOptions(initialValues.system_template)}
+                {this.renderAdminOptions()}
               </Row>
               {/* FieldArray re-renders only on its own props: these pass the state the options use */}
               <FieldArray
@@ -1105,18 +1009,27 @@ class EventTemplateForm extends Component {
                 sequences={this.state.sequences}
                 formSyncErrors={this.props.formSyncErrors}
               />
+            </Card.Body>
+            <Card.Footer>
               {renderAlert(this.props.errorMessage)}
               {renderMessage(this.props.message)}
-              <div className='float-end'>
-                <Button className='me-1' variant='outline-secondary' size='sm' disabled={pristine || submitting} onClick={reset}>
-                  Reset Form
-                </Button>
-                <Button variant='outline-primary' size='sm' type='submit' disabled={pristine || submitting || !valid}>
-                  {this.props.event_template.id ? 'Update' : 'Add'}
-                </Button>
+              {submitFailed && !valid ? <Alert variant='warning'>Complete what is marked in red to test it.</Alert> : null}
+              <div className='record-form-buttons'>
+                {readOnly ? (
+                  <span className='text-muted'>Only admins can change system templates.</span>
+                ) : (
+                  <React.Fragment>
+                    <Button variant='text' size='sm' disabled={pristine || submitting} onClick={reset}>
+                      Reset Values
+                    </Button>
+                    <Button variant='primary' size='sm' type='submit' disabled={pristine || submitting || !valid}>
+                      {event_template.id ? 'Update' : 'Add'}
+                    </Button>
+                  </React.Fragment>
+                )}
               </div>
-            </Form>
-          </Card.Body>
+            </Card.Footer>
+          </Form>
         </Card>
       )
     } else {
@@ -1126,23 +1039,25 @@ class EventTemplateForm extends Component {
 }
 
 EventTemplateForm.propTypes = {
+  actions: PropTypes.node,
   change: PropTypes.func.isRequired,
   createEventTemplate: PropTypes.func.isRequired,
   errorMessage: PropTypes.string.isRequired,
-  event_options: PropTypes.array.isRequired,
+  event_options: PropTypes.array,
   event_template: PropTypes.object.isRequired,
-  handleFormSubmit: PropTypes.func.isRequired,
   handleSubmit: PropTypes.func.isRequired,
-  initialValues: PropTypes.object.isRequired,
   leaveEventTemplateForm: PropTypes.func.isRequired,
   message: PropTypes.string.isRequired,
   pristine: PropTypes.bool.isRequired,
+  readOnly: PropTypes.bool,
   reset: PropTypes.func.isRequired,
   roles: PropTypes.array,
+  showModal: PropTypes.func.isRequired,
+  submitFailed: PropTypes.bool.isRequired,
   submitting: PropTypes.bool.isRequired,
   // Not syncErrors: reduxForm() takes that prop for itself
   formSyncErrors: PropTypes.object,
-  system_template: PropTypes.object.isRequired,
+  system_template: PropTypes.bool,
   updateEventTemplate: PropTypes.func.isRequired,
   valid: PropTypes.bool.isRequired
 }
@@ -1353,10 +1268,6 @@ const validate = (formProps) => {
   }
 
   return errors
-}
-
-EventTemplateForm.propTypes = {
-  handleFormSubmit: PropTypes.func.isRequired
 }
 
 const mapStateToProps = (state) => {

@@ -24,7 +24,6 @@ import Users from './components/users'
 import Tasks from './components/tasks'
 import Sequences from './components/sequences'
 import Vocabularies from './components/vocabularies'
-import VocabularyTerms from './components/vocabulary_terms'
 import EventErrorToast from './components/event_error_toast'
 import RequiredAuxDataMonitor from './components/required_aux_data_monitor'
 import EventLogging from './components/event_logging'
@@ -64,6 +63,15 @@ import { faPlus } from '@fortawesome/free-solid-svg-icons/faPlus'
 import { faStepBackward } from '@fortawesome/free-solid-svg-icons/faStepBackward'
 import { faStepForward } from '@fortawesome/free-solid-svg-icons/faStepForward'
 import { faSyncAlt } from '@fortawesome/free-solid-svg-icons/faSyncAlt'
+import { faFileExport } from '@fortawesome/free-solid-svg-icons/faFileExport'
+import { faFileImport } from '@fortawesome/free-solid-svg-icons/faFileImport'
+import { faFilter } from '@fortawesome/free-solid-svg-icons/faFilter'
+import { faChevronLeft } from '@fortawesome/free-solid-svg-icons/faChevronLeft'
+import { faSearchMinus } from '@fortawesome/free-solid-svg-icons/faSearchMinus'
+import { faSearchPlus } from '@fortawesome/free-solid-svg-icons/faSearchPlus'
+import { faHistory } from '@fortawesome/free-solid-svg-icons/faHistory'
+import { faImages } from '@fortawesome/free-solid-svg-icons/faImages'
+import { faQuestionCircle } from '@fortawesome/free-solid-svg-icons/faQuestionCircle'
 import { faTimes } from '@fortawesome/free-solid-svg-icons/faTimes'
 import { faTrash } from '@fortawesome/free-solid-svg-icons/faTrash'
 import { faVial } from '@fortawesome/free-solid-svg-icons/faVial'
@@ -96,6 +104,15 @@ library.add(
   faStepBackward,
   faStepForward,
   faSyncAlt,
+  faFileExport,
+  faFileImport,
+  faFilter,
+  faChevronLeft,
+  faSearchMinus,
+  faSearchPlus,
+  faHistory,
+  faImages,
+  faQuestionCircle,
   faTimes,
   faTrash,
   faVial,
@@ -151,8 +168,7 @@ ReactDOM.render(
           <Route path={`/users`} exact={true} component={RequireAuth(Users)} />
           <Route path={`/tasks`} exact={true} component={RequireAuth(Tasks)} />
           <Route path={`/sequences`} exact={true} component={RequireAuth(Sequences)} />
-          <Route path={`/vocabularies`} exact={true} component={RequireAuth(Vocabularies)} />
-          <Route path={`/vocabularies/:code`} exact={true} component={RequireAuth(VocabularyTerms)} />
+          <Route path={`/vocabularies/:code?`} exact={true} component={RequireAuth(Vocabularies)} />
           <Route path={`/cruises`} exact={true} component={RequireAuth(Cruises)} />
           <Route path={`/cruise_menu`} exact={true} component={RequireAuth(CruiseMenu)} />
           <Route path={`/lowerings`} exact={true} component={RequireAuth(Lowerings)} />

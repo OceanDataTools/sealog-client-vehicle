@@ -33,17 +33,17 @@ class UserProfile extends Component {
             <strong className='text-danger'>Warning: DO NOT SHARE THIS!!!</strong>
           </p>
           <p>
-            This token has <strong className='text-warning'>FULL</strong> privledges to your account including access to you username and
+            This token has <strong className='text-warning'>FULL</strong> privileges to your account including access to your username and
             email.
           </p>
-          <span style={{ wordWrap: 'break-word' }}>{cookies.get('token')}</span>
+          <span className='break-words'>{cookies.get('token')}</span>
         </div>
       )
     } else {
       return (
         <div className='d-grid'>
           <Button
-            variant='outline-warning'
+            variant='text'
             size='sm'
             onClick={() => {
               this.setState({ showToken: true })
@@ -86,7 +86,8 @@ class UserProfile extends Component {
       <Container>
         <Row>
           <Col className='pt-4 d-flex justify-content-center'>
-            <Card style={{ width: '18rem', minWidth: '18rem' }}>
+            <Card className='profile-card'>
+              <Card.Header>Profile</Card.Header>
               <Card.Body>
                 <Form className='mb-1' onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
                   <Row>
@@ -99,16 +100,16 @@ class UserProfile extends Component {
                   {this.renderAlert()}
                   {this.renderMessage()}
                   <div className='float-end'>
-                    <Button className='me-1' variant='outline-secondary' size='sm' disabled={pristine || submitting} onClick={reset}>
+                    <Button className='me-1' variant='text' size='sm' disabled={pristine || submitting} onClick={reset}>
                       Reset Values
                     </Button>
-                    <Button variant='outline-primary' size='sm' type='submit' disabled={pristine || submitting || !valid}>
+                    <Button variant='primary' size='sm' type='submit' disabled={pristine || submitting || !valid}>
                       Update
                     </Button>
                   </div>
                 </Form>
                 <br />
-                <hr className='border-secondary' />
+                <hr />
                 {this.showToken()}
               </Card.Body>
             </Card>

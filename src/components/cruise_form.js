@@ -17,10 +17,10 @@ import moment from 'moment'
 import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { FilePond } from 'react-filepond'
-import CopyCruiseToClipboard from './copy_cruise_to_clipboard'
 import { authorizationHeader, handle_cruise_file_delete, handle_cruise_file_download, CRUISE_ROUTE } from '../api'
 import { API_ROOT_URL, CRUISE_ID_PLACEHOLDER, CRUISE_ID_REGEX, DEFAULT_VESSEL } from '../client_settings'
-import { _Cruise_, _cruise_, _cruises_ } from '../vocab'
+import { _Cruise_, _cruise_, _cruises_, _lowerings_ } from '../vocab'
+import HiddenSwitch from './hidden_switch'
 import * as mapDispatchToProps from '../actions'
 
 class CruiseForm extends Component {
@@ -34,16 +34,28 @@ class CruiseForm extends Component {
 
   componentDidMount() {
     if (!this.props.cruise.id) {
-      const init_start_ts = moment.utc().set('hour', 0).set('minute', 0).set('second', 0).set('millisecond', 0)
-
-      this.props.dispatch(change('editCruise', 'start_ts', init_start_ts))
+      this.initDates()
     }
   }
 
   componentDidUpdate(prevProps) {
     if (prevProps.cruise.id !== this.props.cruise.id) {
-      revalidateForm(this.props, validate, warn)
+      // Files that were added for the last one don't belong to this one
+      this.pond?.removeFiles()
+      this.setState({ filepondPristine: true })
+      if (this.props.cruise.id) {
+        revalidateForm(this.props, validate, warn)
+      } else {
+        this.initDates()
+      }
     }
+  }
+
+  // Of a new cruise
+  initDates() {
+    const init_start_ts = moment.utc().set('hour', 0).set('minute', 0).set('second', 0).set('millisecond', 0)
+
+    this.props.dispatch(change('editCruise', 'start_ts', init_start_ts))
   }
 
   componentWillUnmount() {
@@ -118,15 +130,15 @@ class CruiseForm extends Component {
     }
 
     this.pond.removeFiles()
-    this.props.handleFormSubmit()
+    this.setState({ filepondPristine: true })
   }
 
   renderFiles() {
     if (this.props.cruise.cruise_additional_meta && this.props.cruise.cruise_additional_meta.cruise_files) {
       let files = this.props.cruise.cruise_additional_meta.cruise_files.map((file, index) => {
         return (
-          <div className='ps-2' key={`file_${index}`}>
-            <a className='text-decoration-none' href='#' onClick={() => handle_cruise_file_download(file, this.props.cruise.id)}>
+          <div key={`file_${index}`}>
+            <a className='' href='#' onClick={() => handle_cruise_file_download(file, this.props.cruise.id)}>
               {file}
             </a>{' '}
             <FontAwesomeIcon
@@ -140,7 +152,7 @@ class CruiseForm extends Component {
         )
       })
 
-      return <div className='mb-2'>{files}</div>
+      return <div className='record-files'>{files}</div>
     }
 
     return null
@@ -149,9 +161,15 @@ class CruiseForm extends Component {
   render() {
     const { handleSubmit, pristine, reset, submitting, valid } = this.props
     const formHeader = (
-      <div>
-        {this.props.cruise.id ? 'Update' : 'Add'} {_Cruise_}
-        <span className='float-end'>{this.props.cruise.id ? <CopyCruiseToClipboard cruise={this.props.cruise} /> : null}</span>
+      <div className='record-header'>
+        {this.props.cruise.id ? (
+          <span>
+            {_Cruise_} <span className='text-warning'>{this.props.cruise.cruise_id}</span>
+          </span>
+        ) : (
+          <span>Add {_Cruise_}</span>
+        )}
+        {this.props.actions}
       </div>
     )
 
@@ -161,10 +179,17 @@ class CruiseForm extends Component {
     ) {
       const not_admin = !this.props.roles.includes('admin')
       return (
-        <Card className='border-secondary'>
+        <Card>
           <Card.Header>{formHeader}</Card.Header>
-          <Card.Body className='cruise_form'>
-            <Form onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
+          <Form className='record-form-fields' onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
+            <Card.Body>
+              {not_admin ? null : (
+                <HiddenSwitch
+                  name='cruise_hidden'
+                  singular={_cruise_}
+                  note={this.props.cruise.id ? `Changing this hides or shows its ${_lowerings_} too.` : undefined}
+                />
+              )}
               <Row>
                 <Field
                   name='cruise_id'
@@ -296,21 +321,25 @@ class CruiseForm extends Component {
                       ...authorizationHeader()
                     }
                   }}
-                  onupdatefiles={() => {
-                    this.setState({ filepondPristine: false })
-                    this.props.dispatch(change('editCruise', 'cruise_additional_meta.cruise_files', true))
+                  onupdatefiles={(files) => {
+                    if (files.length) {
+                      this.setState({ filepondPristine: false })
+                      this.props.dispatch(change('editCruise', 'cruise_additional_meta.cruise_files', true))
+                    }
                   }}
                   disabled={this.props.cruise.id ? false : true}
                 />
               </Row>
+            </Card.Body>
+            <Card.Footer>
               {renderAlert(this.props.errorMessage)}
               {renderMessage(this.props.message)}
-              <div className='float-end mt-2'>
-                <Button className='me-2' variant='outline-secondary' size='sm' disabled={pristine || submitting} onClick={reset}>
+              <div className='record-form-buttons'>
+                <Button variant='text' size='sm' disabled={pristine || submitting} onClick={reset}>
                   Reset Values
                 </Button>
                 <Button
-                  variant='outline-primary'
+                  variant='primary'
                   size='sm'
                   type='submit'
                   disabled={(submitting || !valid || pristine) && this.state.filepondPristine}
@@ -318,15 +347,15 @@ class CruiseForm extends Component {
                   {this.props.cruise.id ? 'Update' : 'Add'}
                 </Button>
               </div>
-            </Form>
-          </Card.Body>
+            </Card.Footer>
+          </Form>
         </Card>
       )
     } else {
       return (
         <Card>
           <Card.Header>Update {_Cruise_}</Card.Header>
-          <Card.Body className='cruise_form'>{`Sorry... there are no currently active ${_cruises_} for you to edit.`}</Card.Body>
+          <Card.Body>{`Sorry... there are no currently active ${_cruises_} for you to edit.`}</Card.Body>
         </Card>
       )
     }
@@ -334,12 +363,12 @@ class CruiseForm extends Component {
 }
 
 CruiseForm.propTypes = {
+  actions: PropTypes.node,
   createCruise: PropTypes.func.isRequired,
   cruise: PropTypes.object.isRequired,
   cruises: PropTypes.array,
   dispatch: PropTypes.func.isRequired,
   errorMessage: PropTypes.string.isRequired,
-  handleFormSubmit: PropTypes.func.isRequired,
   handleSubmit: PropTypes.func.isRequired,
   initCruise: PropTypes.func.isRequired,
   leaveCruiseForm: PropTypes.func.isRequired,
@@ -416,7 +445,7 @@ const warn = (formProps, props) => {
 
 const mapStateToProps = (state) => {
   let initialValues = {
-    ...{ cruise_additional_meta: { cruise_vessel: DEFAULT_VESSEL } },
+    ...{ cruise_hidden: false, cruise_additional_meta: { cruise_vessel: DEFAULT_VESSEL } },
     ...state.cruise.cruise
   }
 

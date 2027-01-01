@@ -88,24 +88,16 @@ class ExportDropdown extends Component {
 
   render() {
     const exportTooltip = <Tooltip id='exportTooltip'>Export these events</Tooltip>
-    const className = this.props.className ? this.props.className : 'p-0'
 
     return (
       <Dropdown as={'span'} id={this.props.id || 'dropdown-download'}>
-        <Dropdown.Toggle
-          className={className}
-          style={{ position: 'relative', bottom: '2px' }}
-          variant='link'
-          disabled={this.props.disabled}
-        >
+        <Dropdown.Toggle className='export-toggle' variant='link' disabled={this.props.disabled}>
           <OverlayTrigger placement='top' overlay={exportTooltip}>
             <FontAwesomeIcon icon='download' fixedWidth />
           </OverlayTrigger>
         </Dropdown.Toggle>
         <Dropdown.Menu>
-          <Dropdown.Header className='text-warning' key='toJSONHeader'>
-            JSON format
-          </Dropdown.Header>
+          <Dropdown.Header key='toJSONHeader'>JSON format</Dropdown.Header>
           <Dropdown.Item key='toJSONAll' onClick={() => this.exportEventsWithAuxData('json')}>
             Events w/aux data
           </Dropdown.Item>
@@ -116,9 +108,7 @@ class ExportDropdown extends Component {
             Aux Data Only
           </Dropdown.Item>
           <Dropdown.Divider />
-          <Dropdown.Header className='text-warning' key='toCSVHeader'>
-            CSV format
-          </Dropdown.Header>
+          <Dropdown.Header key='toCSVHeader'>CSV format</Dropdown.Header>
           <Dropdown.Item key='toCSVAll' onClick={() => this.exportEventsWithAuxData('csv')}>
             Events w/aux data
           </Dropdown.Item>
@@ -138,8 +128,7 @@ ExportDropdown.propTypes = {
   hideASNAP: PropTypes.bool.isRequired,
   eventFilter: PropTypes.object.isRequired,
   loweringID: PropTypes.string,
-  sort: PropTypes.string,
-  className: PropTypes.string
+  sort: PropTypes.string
 }
 
 export default ExportDropdown

@@ -99,7 +99,8 @@ import {
 } from './types'
 
 import { ROOT_PATH } from '../client_settings'
-import { apiErrorData, combineFulltextFilter, isDatabaseID } from '../utils'
+import { saveVisitedLowering } from '../review_selection'
+import { apiErrorData, combineFulltextFilter, isDatabaseID, saveEventFilter, saveHideASNAP } from '../utils'
 
 const port = window.location.port ? ':' + window.location.port : ''
 export const resetURL = window.location.protocol + '//' + window.location.hostname + port + ROOT_PATH + 'resetPassword/'
@@ -285,7 +286,7 @@ export const createEventTemplate = (formProps) => {
   return async (dispatch) => {
     const response = await create_event_template(fields)
     if (response.success) {
-      dispatch(initEventTemplate(response.data.insertedId))
+      await dispatch(initEventTemplate(response.data.insertedId))
       dispatch(createEventTemplateSuccess('Event Template created'))
       return dispatch(fetchEventTemplates())
     }
@@ -339,7 +340,7 @@ export const createUser = (formProps) => {
   return async (dispatch) => {
     const response = await create_user(fields)
     if (response.success) {
-      dispatch(initUser(response.data.insertedId))
+      await dispatch(initUser(response.data.insertedId))
       dispatch(createUserSuccess('User created'))
       return dispatch(fetchUsers())
     }
@@ -361,33 +362,38 @@ export const createUserSuccess = (message) => {
   }
 }
 
-export const deleteAllEventTemplates = () => {
+// Deletes them one by one. Returns an error if some couldn't be.
+const deleteEach = async (records, deleteOne) => {
+  let failed = 0
+  for (const { id } of records) {
+    const response = await deleteOne(id)
+    failed += response.success ? 0 : 1
+  }
+  return failed ? { error: `${failed} of ${records.length} could not be deleted.` } : {}
+}
+
+// Deletes these templates, but never a system template
+export const deleteAllEventTemplates = (event_templates) => {
   return async (dispatch) => {
-    const query = {
-      system_template: false
-    }
-
-    const event_templates = await get_event_templates(query)
-    event_templates.map(async (event_template) => {
-      await dispatch(deleteEventTemplate(event_template.id))
-    })
-
-    return dispatch(fetchEventTemplates())
+    const result = await deleteEach(
+      event_templates.filter(({ system_template }) => !system_template),
+      delete_event_template
+    )
+    await dispatch(fetchEventTemplates())
+    return result
   }
 }
 
-export const deleteAllNonSystemUsers = () => {
-  return async (dispatch) => {
-    const query = {
-      system_user: false
-    }
-
-    const users = await get_users(query)
-    users.map(async (user) => {
-      await dispatch(deleteUser(user.id, false))
-    })
-
-    return dispatch(fetchUsers())
+// Deletes these users, but never a system user or the one logged in
+export const deleteAllNonSystemUsers = (users) => {
+  return async (dispatch, getState) => {
+    const ownID = getState().user.profile.id
+    const result = await deleteEach(
+      users.filter(({ id, system_user }) => !system_user && id !== ownID),
+      delete_user
+    )
+    await dispatch(fetchUsers())
+    return result
   }
 }
 
@@ -400,6 +406,7 @@ export const deleteCruise = (id) => {
       }
       return dispatch(fetchCruises())
     }
+    return { error: _errorMessage(response.error) }
   }
 }
 
@@ -423,6 +430,7 @@ export const deleteEventTemplate = (id) => {
       }
       return dispatch(fetchEventTemplates())
     }
+    return { error: _errorMessage(response.error) }
   }
 }
 
@@ -435,6 +443,7 @@ export const deleteLowering = (id) => {
       }
       return dispatch(fetchLowerings())
     }
+    return { error: _errorMessage(response.error) }
   }
 }
 
@@ -448,6 +457,7 @@ export const deleteUser = (id) => {
       }
       return dispatch(fetchUsers())
     }
+    return { error: _errorMessage(response.error) }
   }
 }
 
@@ -494,13 +504,13 @@ export const eventUpdateReviewReplay = () => {
 
 export const exportCruise = (id) => {
   return async () => {
-    await export_cruise(id)
+    return export_cruise(id)
   }
 }
 
 export const exportLowering = (id) => {
   return async () => {
-    await export_lowering(id)
+    return export_lowering(id)
   }
 }
 
@@ -621,9 +631,10 @@ export const gotoReviewGallery = (id) => {
   }
 }
 
-export const gotoReviewReplay = (id) => {
+export const gotoReviewReplay = (id, eventID = null) => {
   return async (dispatch, getState) => {
-    return dispatch(push(await _reviewPath('review_replay', id, getState)))
+    const path = await _reviewPath('review_replay', id, getState)
+    return dispatch(push(eventID ? `${path}?event=${eventID}` : path))
   }
 }
 
@@ -651,12 +662,6 @@ export const gotoVocabularies = () => {
   }
 }
 
-export const gotoVocabulary = (code) => {
-  return (dispatch) => {
-    return dispatch(push(`/vocabularies/${code}`))
-  }
-}
-
 export const gotoTasks = () => {
   return (dispatch) => {
     return dispatch(push(`/tasks`))
@@ -666,30 +671,6 @@ export const gotoTasks = () => {
 export const gotoUsers = () => {
   return (dispatch) => {
     return dispatch(push(`/users`))
-  }
-}
-
-export const hideCruise = (id) => {
-  let fields = { cruise_hidden: true }
-
-  return async (dispatch) => {
-    const response = await update_cruise(fields, id)
-    if (response.success) {
-      return dispatch(fetchCruises())
-    }
-    return dispatch(updateCruiseError(_errorMessage(response.error)))
-  }
-}
-
-export const hideLowering = (id) => {
-  let fields = { lowering_hidden: true }
-
-  return async (dispatch) => {
-    const response = await update_lowering(fields, id)
-    if (response.success) {
-      return dispatch(fetchLowerings())
-    }
-    return dispatch(updateLoweringError(_errorMessage(response.error)))
   }
 }
 
@@ -738,12 +719,16 @@ export const initReviewReplay = (id, eventID = null) => {
   return async (dispatch, getState) => {
     dispatch({ type: EVENT_FETCHING, payload: true })
     dispatch(initLowering(id))
+    saveVisitedLowering(id)
 
-    const eventFilter_fulltext = combineFulltextFilter(getState().event.eventFilter.fulltext, getState().event.hideASNAP)
+    const { eventFilter, hideASNAP } = getState().event
+    const fulltext = combineFulltextFilter(eventFilter.fulltext, hideASNAP)
 
     const query = {
-      ...getState().event.eventFilter,
-      fulltext: eventFilter_fulltext ? eventFilter_fulltext.split(',') : null
+      ...eventFilter,
+      fulltext: fulltext ? fulltext.split(',') : null,
+      author: eventFilter.author ? eventFilter.author.split(',') : null,
+      datasource: eventFilter.datasource ? eventFilter.datasource.split(',') : null
     }
 
     const payload = await get_events_by_lowering(query, id)
@@ -861,12 +846,19 @@ export const gotoAfterLogin = (returnTo) => {
   }
 }
 
+// Logs out on a page of its own, so that a form with unsaved changes can ask first
+export const gotoLogout = () => {
+  return (dispatch) => {
+    return dispatch(push('/logout'))
+  }
+}
+
 export const logout = () => {
   return (dispatch) => {
     cookies.remove('token')
     cookies.remove('id')
     cookies.remove('category')
-    dispatch(push(`/login`))
+    dispatch(replace('/login'))
     return dispatch({ type: UNAUTH_USER })
   }
 }
@@ -922,30 +914,6 @@ export const resetPassword = ({ token, password, reCaptcha = null }) => {
   }
 }
 
-export const showCruise = (id) => {
-  let fields = { cruise_hidden: false }
-
-  return async (dispatch) => {
-    const response = await update_cruise(fields, id)
-    if (response.success) {
-      return dispatch(fetchCruises())
-    }
-    return dispatch(updateCruiseError(_errorMessage(response.error)))
-  }
-}
-
-export const showLowering = (id) => {
-  let fields = { lowering_hidden: false }
-
-  return async (dispatch) => {
-    const response = await update_lowering(fields, id)
-    if (response.success) {
-      return dispatch(fetchLowerings())
-    }
-    return dispatch(updateLoweringError(_errorMessage(response.error)))
-  }
-}
-
 export const showModal = (modal, props) => {
   return (dispatch) => {
     return dispatch(show(modal, props))
@@ -960,7 +928,9 @@ export const switch2Guest = (reCaptcha = null) => {
 
 export const toggleASNAP = () => {
   return (dispatch, getState) => {
-    return dispatch({ type: TOGGLE_ASNAP, payload: !getState().event.hideASNAP })
+    const hideASNAP = !getState().event.hideASNAP
+    saveHideASNAP('replay', hideASNAP)
+    return dispatch({ type: TOGGLE_ASNAP, payload: hideASNAP })
   }
 }
 
@@ -1009,6 +979,7 @@ export const updateEvent = (formProps) => {
 }
 
 export const updateEventFilterForm = (formProps) => {
+  saveEventFilter('replay', formProps)
   return (dispatch) => {
     return dispatch({ type: UPDATE_EVENT_FILTER_FORM, payload: formProps })
   }

@@ -32,14 +32,14 @@ class ResetPassword extends Component {
     if (this.props.successMessage) {
       return (
         <Card className='form-signin'>
+          <Card.Header>Reset Password</Card.Header>
           <Card.Body>
-            <h5 className='form-signin-heading'>Forgot Password</h5>
             <div className='alert alert-success'>
               <strong>Success!</strong> {this.props.successMessage}
             </div>
             <div className='text-center'>
-              <hr className='border-secondary' />
-              <Link className='btn btn-outline-primary' to={`/login`}>
+              <hr />
+              <Link className='text-muted text-link' to={'/login'}>
                 Back to Login
               </Link>
             </div>
@@ -97,11 +97,11 @@ class ResetPassword extends Component {
               </Row>
               {recaptcha}
               {this.renderAlert()}
-              <div>{submitButton}</div>
+              <div className='d-grid'>{submitButton}</div>
             </Form>
             <div className='text-center'>
-              <hr className='border-secondary' />
-              <Link className='btn btn-outline-primary' to={`/login`}>
+              <hr />
+              <Link className='text-muted text-link' to={'/login'}>
                 Back to Login
               </Link>
             </div>
@@ -113,7 +113,7 @@ class ResetPassword extends Component {
 
   render() {
     return (
-      <div className='my-4'>
+      <div className='pt-4'>
         <Row className='justify-content-center'>
           <Col sm={6} md={5} lg={4} xl={3}>
             {this.renderSuccess()}

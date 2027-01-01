@@ -69,11 +69,8 @@ const LOGIN_IMAGE = process.env.SEALOG_LOGIN_IMAGE || null
 // Text show on the main page above the cruise list.
 const MAIN_SCREEN_HEADER = process.env.SEALOG_MAIN_SCREEN_HEADER || 'Welcome to Sealog'
 
-// Text show on the main page below MAIN_SCREEN_HEADER and above the cruise
-// list.
-const MAIN_SCREEN_TXT =
-  process.env.SEALOG_MAIN_SCREEN_TXT ||
-  'Please select a cruise from the list below. Selecting a cruise will open the cruise information panel. At the bottom of the cruise information panel there will be links for selecting a lowering. Selecting a lowering will open the lowering information panel. At the bottom of the lowering information panel there will be links proceeding to the lowering replay section, the lowering map section and the lowering gallery section of Sealog. If at any time you wish to return to this page please click the "Review Cruises/Lowerings" text in upper navigation bar.'
+// Text of the dialog that explains the review page. Leave empty for the default instructions.
+const MAIN_SCREEN_TXT = process.env.SEALOG_MAIN_SCREEN_TXT || ''
 
 // Text displayed on the left side of the title bar
 const HEADER_TITLE = process.env.SEALOG_HEADER_TITLE || `Sealog for Vehicles v${Pkg.version}`

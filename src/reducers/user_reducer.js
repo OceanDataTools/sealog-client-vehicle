@@ -71,7 +71,7 @@ export default (state={ profile: {}, profile_error: '', profile_message: '', use
 
     case FETCH_USERS:
       const selected_user_id = (state.user.id) ? state.user.id : null;
-      const user = (selected_user_id) ? action.payload.find((user) => user.id === selected_user_id) : {};
+      const user = (selected_user_id) ? action.payload.find((user) => user.id === selected_user_id) || {} : {};
       const profile = (state.profile.id && state.user.id === state.profile.id) ? user : state.profile;
       return { ...state, profile, user, users: action.payload };
 

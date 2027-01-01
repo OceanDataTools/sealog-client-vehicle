@@ -1,0 +1,136 @@
+// Lists of events, with their filter and buttons
+
+.event-list-item {
+  padding: .125rem $gap;
+  font-size: .85rem;
+  color: $gray-300;
+
+  &.d-flex { gap: $gap; > :last-child:not(:first-child) { flex: none; } }
+  &:hover { color: $primary; }
+  &.active { color: $white; box-shadow: inset 3px 0 0 $primary; }
+  // The last one opened in the viewer
+  &.viewed { box-shadow: inset 2px 0 0 $warning; }
+}
+.event-list-item-summary { width: 100%; cursor: pointer; }
+// The plus in a comment icon that adds one
+.add-comment-plus { color: $black; }
+.replay-event-list {
+  .add-comment-plus { color: $gray-800; }
+  .active .add-comment-plus { color: $gray-700; }
+}
+
+.event-list-header { display: flex; align-items: center; gap: $gap; min-height: 1.5rem; }
+.event-list-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: $gap;
+
+  > .clickable,
+  .event-filter-toggle.btn {
+    padding: 0 .4rem;
+    font-size: .85rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: $primary;
+    border-radius: $radius;
+    @include hover-tint;
+  }
+  .event-filter-toggle.btn[aria-expanded=true] { color: $white; background: rgba($primary, $tint); }
+}
+
+// What the list is filtered by
+.event-filter-tags { display: flex; flex: 1 1 0; flex-wrap: wrap; gap: .25rem; min-width: 0; }
+.event-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  font-size: .8rem;
+  font-weight: 400;
+  line-height: 1.35rem;
+  color: $gray-300;
+  background: rgba($warning, .14);
+  border: 1px solid rgba($warning, .45);
+  border-radius: $radius;
+
+  .event-filter-tag-text { padding-left: .4rem; @include truncate; }
+  button {
+    flex: none;
+    width: 1.5rem;
+    padding: 0;
+    font-size: 1.05rem;
+    line-height: 1.35rem;
+    color: $gray-300;
+    background: transparent;
+    border: 0;
+
+    &:hover:not(:disabled),
+    &:focus-visible { color: $white; background: rgba($warning, .35); }
+  }
+}
+
+.event-filter-form {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr auto;
+  gap: $gap;
+  align-items: start;
+  padding: .15rem $gap $gap;
+  border-bottom: 1px solid $hairline;
+
+  &.with-lowering { grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr auto; }
+  > * { min-width: 0; padding: 0; }
+  .form-label { display: block; height: 1.2rem; margin: 0; font-size: .75rem; line-height: 1.2rem; }
+  .form-control,
+  .form-select { padding: .2rem .5rem; font-size: .875rem; }
+  .form-select { padding-right: 2rem; }
+  .event-filter-buttons { display: flex; justify-content: flex-end; gap: .25rem; padding-top: 1.2rem; }
+}
+@include media-breakpoint-down(lg) {
+  .event-filter-form,
+  .event-filter-form.with-lowering {
+    grid-template-columns: 1fr 1fr;
+
+    .event-filter-buttons { grid-column: 1 / -1; padding-top: 0; }
+  }
+}
+@include media-breakpoint-down(sm) {
+  .event-filter-form,
+  .event-filter-form.with-lowering { grid-template-columns: 1fr; }
+  .event-list-header { flex-wrap: wrap; }
+  .event-list-controls { margin-left: auto; }
+  .event-filter-tags { order: 3; flex-basis: 100%; &:empty { display: none; } }
+}
+
+// Event management
+.event-selection {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: $gap;
+
+  .btn.btn { border-width: 1px; @include bar-button; }
+}
+.event-selection,
+.event-rows {
+  .form-check-input { display: block; float: none; margin: 0; cursor: pointer; }
+}
+.event-rows .event-list-item { align-items: center; &.selected { background: rgba($warning, .1); } }
+.event-lowering { margin-left: .6rem; font-weight: 400; color: $gray-400; }
+.delete-events-list {
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  font-size: .875rem;
+  list-style: none;
+
+  li { padding: .2rem 0; border-top: 1px solid $hairline; }
+}
+@include media-breakpoint-up(md) {
+  .event-management { @include ends-at-footer; }
+  .event-rows {
+    .event-list-item { height: 26px; }
+    .event-list-item-summary { @include truncate; }
+  }
+}

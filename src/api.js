@@ -481,9 +481,15 @@ export const create_event = async (payload) => {
 }
 
 export const delete_all_events = async () => {
-  await axios.delete(`${API_ROOT_URL}/api/v1/events/all`, authorizationHeader()).catch((error) => {
-    console.debug(error.response)
-  })
+  return await axios
+    .delete(`${API_ROOT_URL}/api/v1/events/all`, authorizationHeader())
+    .then(() => {
+      return { success: true }
+    })
+    .catch((error) => {
+      console.debug(error.response)
+      return { error }
+    })
 }
 
 export const delete_event = async (id) => {
@@ -831,20 +837,6 @@ export const set_sequence_counter = async (name, scope_key, next) => {
     })
     .catch((error) => {
       _errorNot400(error)
-      return { error }
-    })
-}
-
-// Download the sequence definitions (no counters) as a .json file
-export const export_sequences = async () => {
-  return await axios
-    .get(`${API_ROOT_URL}/api/v1/sequences/export`, authorizationHeader())
-    .then((response) => {
-      FileDownload(JSON.stringify(response.data, null, 2), `sealog_sequences_${moment.utc().format('YYYYMMDD')}.json`)
-      return { success: true }
-    })
-    .catch((error) => {
-      _errorNot401(error)
       return { error }
     })
 }

@@ -1,0 +1,109 @@
+// The dialog with an event's image and data, which goes through the events of a list
+
+.event-viewer {
+  width: calc(100vw - 2rem);
+  max-width: none;
+  height: calc(100vh - 2rem);
+  margin: 1rem auto;
+
+  .modal-content { height: 100%; }
+  .modal-header { gap: $gap; font-size: .85rem; .btn-close { margin-left: 0; } }
+  .modal-body { display: flex; gap: $gap; min-height: 0; padding: $gap; }
+}
+.event-viewer-title { min-width: 0; @include truncate; i { font-weight: 400; } }
+.event-viewer-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: $gap;
+  margin-left: auto;
+
+  .btn { @include bar-button(1.4rem); }
+}
+.event-viewer-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+
+  button {
+    width: 2.75rem;
+    height: 1.75rem;
+    font-size: 1.15rem;
+    @include centered;
+    @include plain-button;
+
+    &:disabled { color: $gray-600; background: transparent; }
+  }
+}
+.event-viewer-images {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: $gap;
+  min-width: 0;
+  min-height: 0;
+}
+.event-viewer-image {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  background: $gray-900;
+  border-radius: $radius;
+  container-type: size;
+
+  img { width: 100%; height: 100%; object-fit: contain; }
+}
+.event-viewer-loading { position: absolute; inset: 0; color: $gray-400; @include centered; }
+.event-viewer-cameras {
+  display: flex;
+  flex: none;
+  gap: $gap;
+  padding: 2px;
+  overflow-x: auto;
+
+  .gallery-image { flex: 0 0 150px; }
+}
+.event-viewer-data {
+  flex: 0 0 300px;
+  min-height: 0;
+  overflow-y: auto;
+
+  > div { width: 100%; padding: 0 0 $gap; }
+}
+
+// An event without images: a small dialog, with its data in columns
+.event-viewer-plain {
+  height: auto;
+
+  .modal-content { height: auto; max-height: calc(100vh - 2rem); }
+  .event-viewer-data {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    margin: 0 (-$gap * .5);
+
+    > div { flex: 0 0 300px; width: auto; padding: 0 ($gap * .5) $gap; }
+    > p { width: 100%; margin: 0; padding: 0 ($gap * .5) $gap; }
+  }
+}
+
+@include media-breakpoint-down(lg) {
+  .event-viewer {
+    .modal-header {
+      flex-wrap: wrap;
+
+      .event-viewer-title { flex: 1 1 60%; order: -2; }
+      .btn-close { order: -1; }
+      .event-viewer-actions { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0; }
+    }
+    .modal-body { flex-direction: column; overflow-y: auto; }
+  }
+  .event-viewer-steps { margin-left: auto; button { width: 3.5rem; height: 2.5rem; font-size: 1.35rem; } }
+  .event-viewer-images { flex: none; }
+  .event-viewer-image { flex: none; aspect-ratio: 16 / 9; }
+  .event-viewer-data { flex: none; overflow: visible; }
+}
+@include media-breakpoint-down(sm) {
+  .event-viewer-plain .event-viewer-data > div { flex-basis: 100%; }
+}

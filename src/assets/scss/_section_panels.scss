@@ -1,0 +1,202 @@
+// The sections of the replay and logging pages, which can be closed. In wide windows they are beside
+// or below each other and fill the window, with closed ones as drawers.
+
+.collapsible-section {
+  > .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $gap;
+
+    .event-list-controls { margin-left: auto; }
+  }
+  .section-toggle { padding: 0 .4rem; @include hover-tint; }
+  &.open .section-toggle { margin-left: -.25rem; }
+}
+.depth-profile { height: 200px; }
+.section-panels .btn { font-weight: 700; }
+
+@include side-by-side {
+  .section-panels {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+
+    .collapsible-section.open {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .collapsible-section-body {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .track-section .collapsible-section-body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .trackline-map {
+      flex: 2 1 0;
+      height: auto;
+      min-height: 0;
+    }
+
+    .depth-profile {
+      flex: 1 1 0;
+      height: auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    // Images, with the other data in a column beside them. Each scrolls by itself.
+    .details-section .collapsible-section-body { overflow: hidden; }
+
+    .event-details-body {
+      display: flex;
+      gap: $gap;
+      height: 100%;
+      padding: 0 .25rem;
+    }
+
+    .event-details-images,
+    .event-details-data {
+      min-height: 0;
+      margin: 0;
+      overflow-y: auto;
+    }
+
+    .event-details-images {
+      display: grid;
+      flex: 1 1 0;
+      grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
+      align-content: start;
+    }
+
+    .event-details-data { display: block; flex: 0 0 290px; }
+
+    // The images are sized to fit the height
+    .images-1,
+    .images-2,
+    .images-attached,
+    .images-many {
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      align-content: stretch;
+      overflow: hidden;
+    }
+    .images-1,
+    .images-2,
+    .images-attached,
+    .images-many,
+    .images-row {
+      > * { min-height: 0; }
+
+      .event-image-data-card {
+        height: 100%;
+
+        img { flex: 1 1 0; min-height: 0; object-fit: contain; }
+      }
+    }
+
+    .images-2 { grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); }
+
+    // The first is larger, with the others beside it. The page sets the templates.
+    .images-many {
+      grid-template: var(--thumbnails-beside);
+
+      > :first-child { grid-row: 1 / -1; }
+    }
+
+    // Two cameras side by side, with the attached images below them
+    .images-attached {
+      grid-template: var(--attachments-below);
+
+      > * { grid-column: span 2; }
+
+      > :nth-child(-n + 2) { grid-row: 1; grid-column: var(--camera-span); }
+    }
+
+    // Without images, the data uses the full width
+    .event-details-images:empty {
+      display: none;
+
+      + .event-details-data { flex: 1 1 0; columns: 280px; column-gap: 0; }
+    }
+
+    .event-details-data:empty { display: none; }
+
+    .event-details-images > *,
+    .event-details-data > * { width: auto; max-width: none; break-inside: avoid; }
+
+    &.side-by-side,
+    &.right-only,
+    &.left-only {
+      flex-direction: row;
+      gap: $gap;
+
+      .collapsible-section {
+        transition: flex .2s;
+
+        @media (prefers-reduced-motion: reduce) { transition: none; }
+      }
+
+      // A closed section is a drawer
+      .collapsible-section:not(.open) {
+        flex: 0 0 2.1rem;
+        min-width: 0;
+
+        .card-header {
+          height: 100%;
+          padding: 0;
+          border-bottom: none;
+          writing-mode: vertical-rl;
+        }
+        .btn {
+          display: flex;
+          align-items: center;
+          width: 100%;
+          height: 100%;
+          padding: $gap 0;
+          white-space: nowrap;
+        }
+        .section-arrow { margin-bottom: $gap; }
+        .section-summary { margin: .75rem 0 0; }
+      }
+    }
+
+    // The arrows point to where the section goes
+    &.left-only .right-section .section-arrow { transform: rotate(180deg); }
+
+    &.side-by-side {
+      .left-section .section-arrow { transform: rotate(90deg); }
+      .right-section .section-arrow { transform: rotate(-90deg); }
+      .details-section.open { flex-grow: 2; }
+
+      .images-2 { grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr); }
+
+      // Two cameras stacked, with the attached images beside them
+      .images-attached {
+        grid-template: var(--attachments-beside);
+        // Fill the space beside the first camera too
+        grid-auto-flow: row dense;
+
+        > * { grid-row: span 2; grid-column: auto; }
+
+        > :nth-child(-n + 2) { grid-row: var(--camera-span); grid-column: 1; }
+      }
+
+      // The first is larger, with the others below it
+      .images-many {
+        grid-template: var(--thumbnails-below);
+
+        > :first-child { grid-row: auto; grid-column: 1 / -1; }
+      }
+    }
+  }
+}
+.section-summary { margin-left: $gap; color: $gray-500; }

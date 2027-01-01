@@ -4,7 +4,7 @@ import { connect } from 'react-redux'
 import moment from 'moment'
 import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Tooltip, OverlayTrigger } from 'react-bootstrap'
+import { Button, Tooltip, OverlayTrigger } from 'react-bootstrap'
 import { CopyToClipboard } from 'react-copy-to-clipboard'
 import { _Lowering_ } from '../vocab'
 import { ABORT_MILESTONE, LOWERING_ASCENT, LOWERING_DESCENT } from '../milestones'
@@ -15,8 +15,11 @@ class CopyLoweringToClipboard extends Component {
     super(props)
 
     this.state = {
+      copied: false,
       text: ''
     }
+
+    this.handleCopied = this.handleCopied.bind(this)
   }
 
   componentDidMount() {
@@ -27,6 +30,16 @@ class CopyLoweringToClipboard extends Component {
     if (this.props.lowering !== prevProps.lowering) {
       this.copyToClipboard()
     }
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this.copiedTimer)
+  }
+
+  handleCopied() {
+    clearTimeout(this.copiedTimer)
+    this.setState({ copied: true })
+    this.copiedTimer = setTimeout(() => this.setState({ copied: false }), 2000)
   }
 
   copyToClipboard() {
@@ -121,6 +134,16 @@ class CopyLoweringToClipboard extends Component {
   }
 
   render() {
+    if (this.props.label) {
+      return (
+        <CopyToClipboard text={this.state.text} onCopy={this.handleCopied}>
+          <Button size='sm' variant='text' title='Copy the details as text'>
+            <FontAwesomeIcon icon='clipboard' fixedWidth /> {this.state.copied ? 'Copied' : this.props.label}
+          </Button>
+        </CopyToClipboard>
+      )
+    }
+
     return (
       <OverlayTrigger placement='top' overlay={<Tooltip id='copyToClipboardTooltip'>Copy to clipboard</Tooltip>}>
         <CopyToClipboard text={this.state.text}>
@@ -137,6 +160,7 @@ class CopyLoweringToClipboard extends Component {
 
 CopyLoweringToClipboard.propTypes = {
   className: PropTypes.string,
+  label: PropTypes.string,
   lowering: PropTypes.object
 }
 

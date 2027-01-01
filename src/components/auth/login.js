@@ -87,24 +87,24 @@ class Login extends Component {
       </Button>
     )
     const loginAsGuestButton = (
-      <Button variant='success' onClick={() => this.switch2Guest()}>
+      <Button variant='text' onClick={() => this.switch2Guest()}>
         Login as Guest
       </Button>
     )
 
     const loginImage = LOGIN_IMAGE ? (
       <div>
-        <Image style={{ width: '250px' }} fluid src={`${ROOT_PATH}images/${LOGIN_IMAGE}`} />
+        <Image className='login-image' fluid src={`${ROOT_PATH}images/${LOGIN_IMAGE}`} />
       </div>
     ) : null
 
-    const loginScreenTxt = <p style={{ width: '18rem', minWidth: '18rem', whiteSpace: 'pre-wrap' }}>{LOGIN_SCREEN_TXT}</p>
+    const loginScreenTxt = <p className='login-text'>{LOGIN_SCREEN_TXT}</p>
 
     const loginFormCard = (
-      <Card className='me-0' style={{ width: '15rem', minWidth: '15rem' }}>
+      <Card className='login-card'>
+        <Card.Header>Log In</Card.Header>
         <Card.Body>
           <Form onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
-            <h5>Please log in</h5>
             <Form.Group className='mb-2'>
               <Field name='username' component={renderTextField} placeholder='Username or Email' />
             </Form.Group>
@@ -125,7 +125,7 @@ class Login extends Component {
             </Link>
             <div className='pt-3 d-grid gap-2'>
               Don&apos;t have an account?
-              <Link className='btn btn-sm btn-outline-primary ms-2' to={'/register'}>
+              <Link className='btn btn-sm btn-text' to={'/register'}>
                 Register
               </Link>
             </div>

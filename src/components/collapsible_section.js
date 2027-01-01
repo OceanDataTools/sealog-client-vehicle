@@ -13,11 +13,18 @@ const CollapsibleSection = ({ title, summary, actions, className = '', keepConte
   }
 
   return (
-    <Card className={`collapsible-section border-secondary ${open ? 'open' : ''} ${className}`}>
-      <Card.Header className='d-flex justify-content-between align-items-center px-2 py-1'>
-        <Button className='p-0 text-decoration-none' variant='link' size='sm' aria-expanded={open} onClick={onToggle}>
+    <Card className={`collapsible-section ${open ? 'open' : ''} ${className}`}>
+      <Card.Header>
+        <Button
+          className='section-toggle'
+          variant='link'
+          size='sm'
+          title={`${open ? 'Hide' : 'Show'} ${title.toLowerCase()}`}
+          aria-expanded={open}
+          onClick={onToggle}
+        >
           <FontAwesomeIcon className='section-arrow' icon={open ? 'chevron-down' : 'chevron-right'} fixedWidth /> {title}
-          {!open && summary ? <span className='ms-2 text-muted'>{summary}</span> : null}
+          {!open && summary ? <span className='section-summary'>{summary}</span> : null}
         </Button>
         {open ? actions : null}
       </Card.Header>

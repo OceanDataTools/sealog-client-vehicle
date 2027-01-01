@@ -345,7 +345,7 @@ class VocabularyOptionField extends Component {
             </Col>
           )}
         </Row>
-        <div style={{ maxHeight: '14rem', overflowY: 'auto' }}>
+        <div className='scroll-list-tall'>
           {matches.slice(0, TERMS_SHOWN).map((term) => (
             <Form.Check
               key={term.id}
@@ -398,7 +398,7 @@ class VocabularyOptionField extends Component {
       return (
         <Form.Group className='pb-2'>
           <Form.Label>Default Selections</Form.Label>
-          <div style={{ maxHeight: '8rem', overflowY: 'auto' }}>
+          <div className='scroll-list'>
             {values.map((value) => (
               <Form.Check
                 key={value}
