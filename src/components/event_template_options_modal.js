@@ -22,6 +22,7 @@ import {
   authorizationHeader,
   create_event_aux_data,
   get_cruises_at,
+  get_conventions,
   get_lowerings_at,
   get_sequence_current,
   get_sequence_next,
@@ -30,25 +31,14 @@ import {
 } from '../api'
 import { _cruise_, _lowering_ } from '../vocab'
 import { API_ROOT_URL } from '../client_settings'
-import { counterWidth, DATE_PLACEHOLDERS, dateValues, fillPlaceholders, matchesFormat, paddedLike, placeholders } from '../sequences'
+import { conventionWarning } from '../conventions'
+import { DATE_PLACEHOLDERS, dateValues, fillPlaceholders, matchesFormat, nextIdWarning, nonStandardId, placeholders } from '../sequences'
 import { splitValues } from '../vocabularies'
 
 registerPlugin(FilePondPluginFileValidateType)
 
 const required = (value) => (!value ? 'Required' : undefined)
 const requiredArray = (value) => (!value || value.length === 0 ? 'Must select at least one option' : undefined)
-
-// The counter digits of an ID typed in a sequence's format, read with the
-// prefix and suffix of the next ID's preview; null if it isn't in the format
-const typedDigits = (value, hint) => {
-  const { prefix, suffix } = hint
-  if (!value.startsWith(prefix) || !value.endsWith(suffix) || value.length <= prefix.length + suffix.length) {
-    return null
-  }
-
-  const digits = value.slice(prefix.length, value.length - suffix.length)
-  return /^\d+$/.test(digits) ? digits : null
-}
 
 // The values that make a sequence option take a new ID, e.g.
 // 'Process: deployment and Action: start'
@@ -89,13 +79,6 @@ const describePlaceholders = (text) => {
 // How a missing cruise or lowering placeholder is named in notes
 const scopeIdNames = { cruise_id: `${_cruise_} ID`, lowering_id: `${_lowering_} ID` }
 
-// An ID with the preview's prefix, suffix and zero padding
-const idWithNumber = (n, hint) => {
-  const digits = hint.id.slice(hint.prefix.length, hint.id.length - hint.suffix.length)
-  const width = digits.startsWith('0') ? digits.length : 0
-  return `${hint.prefix}${String(n).padStart(width, '0')}${hint.suffix}`
-}
-
 class EventTemplateOptionsModal extends Component {
   constructor(props) {
     super(props)
@@ -113,6 +96,8 @@ class EventTemplateOptionsModal extends Component {
       refIds: {},
       // The sequences' formats, by name, to check typed IDs against
       formats: {},
+      // The conventions text options are checked against
+      conventions: [],
       submitError: null
     }
 
@@ -125,9 +110,9 @@ class EventTemplateOptionsModal extends Component {
     // The same for text fields with placeholders (see prefillTextFields)
     this.prefilledText = {}
 
-    // The sequence fields' warn functions, by option index: kept, so
+    // The sequence and checked text fields' warn functions, by option index: kept, so
     // redux-form doesn't take each render's as a new one
-    this.sequenceWarners = {}
+    this.warners = {}
 
     this.handleFormHide = this.handleFormHide.bind(this)
   }
@@ -139,17 +124,22 @@ class EventTemplateOptionsModal extends Component {
   }
 
   async fetchFormats() {
-    const sequences = await get_sequences()
+    const { eventTemplate } = this.props
+    const checked = Boolean(eventTemplate && eventTemplate.event_options.some((option) => option.event_option_pattern))
+    const [sequences, conventions] = await Promise.all([get_sequences(), checked ? get_conventions() : []])
     if (!this.finalized) {
-      this.setState({ formats: Object.fromEntries(sequences.map((sequence) => [sequence.name, sequence.format])) })
+      this.setState({ conventions, formats: Object.fromEntries(sequences.map((sequence) => [sequence.name, sequence.format])) })
     }
   }
 
   componentDidUpdate(prevProps, prevState) {
     // redux-form re-runs warn only when values change: run it again when
-    // what the sequence fields are checked against does
-    if (prevState && (prevState.hints !== this.state.hints || prevState.formats !== this.state.formats)) {
-      this.updateSequenceWarnings()
+    // what the fields are checked against does
+    if (
+      prevState &&
+      (prevState.hints !== this.state.hints || prevState.formats !== this.state.formats || prevState.conventions !== this.state.conventions)
+    ) {
+      this.updateWarnings()
     }
 
     // The previews depend on the event's time (its cruise)
@@ -426,35 +416,39 @@ class EventTemplateOptionsModal extends Component {
       return undefined
     }
 
-    const nonStandard = hint.id ? `Non-standard ID (e.g. ${hint.id})` : 'Non-standard ID'
     const format = this.state.formats[hint.sequence]
     if (hint.mode === 'next' && hint.prefix !== undefined && !hint.error) {
-      const digits = typedDigits(value, hint)
-      if (digits === null || (format !== undefined && !paddedLike(digits, counterWidth(format)))) {
-        return nonStandard
-      }
-
-      const n = Number(digits)
-      if (n > hint.n) {
-        const skipped = n - 1 === hint.n ? idWithNumber(hint.n, hint) : `${idWithNumber(hint.n, hint)} to ${idWithNumber(n - 1, hint)}`
-        return `Skips ${skipped}, which won't be assigned automatically`
-      }
-
-      return undefined
+      return nextIdWarning(value, hint, format, 'assigned automatically')
     }
 
-    return format !== undefined && !matchesFormat(value, format) ? nonStandard : undefined
+    return format !== undefined && !matchesFormat(value, format) ? nonStandardId(hint) : undefined
   }
 
-  sequenceWarner(index) {
-    if (!this.sequenceWarners[index]) {
-      this.sequenceWarners[index] = (value) => this.sequenceWarning(index, value)
+  // The warning for a field's value: a sequence option's ID (see
+  // sequenceWarning), or a text option's that doesn't follow its convention
+  optionWarning(index, value) {
+    const option = this.props.eventTemplate.event_options[index]
+    if (option.event_option_type === 'sequence') {
+      return this.sequenceWarning(index, value)
     }
 
-    return this.sequenceWarners[index]
+    return option.event_option_type === 'text' && option.event_option_pattern
+      ? conventionWarning(
+          this.state.conventions.find((convention) => convention.name === option.event_option_pattern),
+          value
+        )
+      : undefined
   }
 
-  updateSequenceWarnings() {
+  warner(index) {
+    if (!this.warners[index]) {
+      this.warners[index] = (value) => this.optionWarning(index, value)
+    }
+
+    return this.warners[index]
+  }
+
+  updateWarnings() {
     const { eventTemplate, formValues } = this.props
     if (!eventTemplate || this.finalized) {
       return
@@ -462,7 +456,7 @@ class EventTemplateOptionsModal extends Component {
 
     const warnings = {}
     eventTemplate.event_options.forEach((option, index) => {
-      const warning = option.event_option_type === 'sequence' && this.sequenceWarning(index, formValues && formValues[`option_${index}`])
+      const warning = this.optionWarning(index, formValues && formValues[`option_${index}`])
       if (warning) {
         warnings[`option_${index}`] = warning
       }
@@ -699,6 +693,7 @@ class EventTemplateOptionsModal extends Component {
               label={option.event_option_name}
               required={option.event_option_required}
               validate={option.event_option_required ? required : undefined}
+              warn={option.event_option_pattern ? this.warner(index) : undefined}
               className='pb-0'
             />
             <Form.Text className='d-block pb-2 text-muted'>
@@ -719,6 +714,7 @@ class EventTemplateOptionsModal extends Component {
               label={option.event_option_name}
               required={option.event_option_required}
               validate={option.event_option_required ? required : undefined}
+              warn={option.event_option_pattern ? this.warner(index) : undefined}
             />
           </div>
         )
@@ -773,7 +769,7 @@ class EventTemplateOptionsModal extends Component {
               component={renderTextField}
               label={option.event_option_name}
               placeholder={hint && hint.id ? hint.id : ''}
-              warn={this.sequenceWarner(index)}
+              warn={this.warner(index)}
               // Others may have logged since the previews loaded: refresh
               // them, so the field's warning is checked against the latest
               onBlur={() => this.fetchHints()}

@@ -73,7 +73,7 @@ export const imagePairs = (data_array) => {
 // Retries with exponential backoff on failure.
 export const connectWSClient = async (client, subscriptions, { maxRetries = 3, baseDelay = 500, retryCount = 0 } = {}) => {
   try {
-    await client.connect({ auth: authorizationHeader })
+    await client.connect({ auth: authorizationHeader() })
     for (const [channel, handler] of Object.entries(subscriptions)) {
       await client.subscribe(channel, handler)
     }

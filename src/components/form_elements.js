@@ -346,7 +346,7 @@ export const renderCheckboxGroup = ({
         id={`${label}.${index}`}
         value={option.value}
         checked={input.value.indexOf(option.value) !== -1}
-        disabled={disabled}
+        disabled={disabled || option.disabled}
         inline={inline}
         onChange={(event) => {
           const newValue = [...input.value]

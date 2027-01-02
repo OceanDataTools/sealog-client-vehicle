@@ -20,7 +20,7 @@ import {
 import VocabularyOptionField, { clearVocabularyCache, VOCABULARY_OPTION_TYPES } from './vocabulary_option_field'
 import VisibilityValuesField, { asList } from './visibility_values_field'
 import TermSelectField from './term_select_field'
-import { get_sequences } from '../api'
+import { get_conventions, get_sequences } from '../api'
 import { sequenceExample, sequenceRefs } from '../sequences'
 import * as mapDispatchToProps from '../actions'
 import { CREATE_EVENT_TEMPLATE_ERROR, UPDATE_EVENT_TEMPLATE_ERROR } from '../actions/types'
@@ -110,6 +110,10 @@ const optionSummary = (option, sequences) => {
     })
   }
 
+  if (option.event_option_type === 'text' && option.event_option_pattern) {
+    parts.push(`checked against ${option.event_option_pattern}`)
+  }
+
   if (isConditional(option)) {
     parts.push(`${option.event_option_visibility.show_hide} ${option.event_option_visibility.event_option_name || '?'}`)
   }
@@ -173,7 +177,9 @@ class EventTemplateForm extends Component {
       // Indexes of the expanded options
       openOptions: new Set(),
       // For sequence options
-      sequences: []
+      sequences: [],
+      // For text options
+      conventions: []
     }
 
     this.client = new Client(`${WS_ROOT_URL}`)
@@ -181,10 +187,12 @@ class EventTemplateForm extends Component {
 
   componentDidMount() {
     this.fetchSequences()
+    this.fetchConventions()
     revalidateForm(this.props, validate)
     connectWSClient(this.client, {
       '/ws/status/updateVocabularies': () => this.setState((state) => ({ vocabularyRevision: state.vocabularyRevision + 1 })),
-      '/ws/status/updateSequences': () => this.fetchSequences()
+      '/ws/status/updateSequences': () => this.fetchSequences(),
+      '/ws/status/updateConventions': () => this.fetchConventions()
     })
   }
 
@@ -192,6 +200,13 @@ class EventTemplateForm extends Component {
     const sequences = await get_sequences()
     if (!this.unmounted) {
       this.setState({ sequences })
+    }
+  }
+
+  async fetchConventions() {
+    const conventions = await get_conventions()
+    if (!this.unmounted) {
+      this.setState({ conventions })
     }
   }
 
@@ -284,6 +299,10 @@ class EventTemplateForm extends Component {
         delete event_option.event_option_sequence
         delete event_option.event_option_sequence_new_when
         delete event_option.event_option_sequences
+      }
+
+      if (event_option.event_option_type !== 'text' || !event_option.event_option_pattern) {
+        delete event_option.event_option_pattern
       }
 
       // Values static text picks by condition: a term each with a
@@ -706,6 +725,41 @@ class EventTemplateForm extends Component {
     )
   }
 
+  // The convention a text option is checked against
+  renderPatternField(prefix, index) {
+    const chosen = this.props.event_options[index].event_option_pattern
+    const convention = this.state.conventions.find((item) => item.name === chosen)
+    const names = this.state.conventions.filter((item) => item.pattern || item.name === chosen).map((item) => item.name)
+    if (!chosen && !names.length) {
+      return null
+    }
+
+    return (
+      <Row>
+        <Field
+          name={`${prefix}.event_option_pattern`}
+          component={renderSelectField}
+          options={chosen && !convention ? [...names, chosen] : names}
+          label='Check against'
+          sm={6}
+          lg={6}
+        />
+        <Col sm={6} lg={6} className='small text-muted pt-sm-4'>
+          {convention ? (
+            <React.Fragment>
+              {convention.pattern ? <code className='text-break'>{convention.pattern}</code> : 'No pattern set, so nothing is checked'}
+              {convention.hint && `: ${convention.hint}`}. Loggers get a warning, but can still submit.
+            </React.Fragment>
+          ) : chosen && this.state.conventions.length ? (
+            <span className='text-danger'>{chosen} doesn&apos;t exist on this server.</span>
+          ) : (
+            'Optional: a convention to warn about other values.'
+          )}
+        </Col>
+      </Row>
+    )
+  }
+
   renderValueOptions(prefix, index) {
     if (this.props.event_options && this.props.event_options.length > 0) {
       if (this.props.event_options[index].event_option_type === 'static text') {
@@ -729,6 +783,7 @@ class EventTemplateForm extends Component {
               label='Default Value'
               sequences={this.state.sequences}
             />
+            {this.renderPatternField(prefix, index)}
           </div>
         )
       } else if (this.props.event_options[index].event_option_type === 'dropdown') {
