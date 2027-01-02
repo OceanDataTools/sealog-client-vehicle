@@ -1,4 +1,4 @@
-// Helpers for ID conventions (sealog-server lib/id_conventions.js): patterns
+// Helpers for conventions (sealog-server lib/conventions.js): patterns
 // that IDs and other values are checked against, and the sequences new cruise
 // and lowering IDs are suggested from. They only ever warn.
 

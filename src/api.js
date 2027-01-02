@@ -898,10 +898,10 @@ export const get_sequence_next = async (name, ts) => {
     })
 }
 
-// The ID conventions (sealog-server lib/id_conventions.js); none on servers before 2.8.0
-export const get_id_conventions = async () => {
+// The conventions (sealog-server lib/conventions.js); none on servers before 2.8.0
+export const get_conventions = async () => {
   return await axios
-    .get(`${API_ROOT_URL}/api/v1/id_conventions`, authorizationHeader())
+    .get(`${API_ROOT_URL}/api/v1/conventions`, authorizationHeader())
     .then((response) => {
       return response.data
     })
@@ -911,9 +911,9 @@ export const get_id_conventions = async () => {
     })
 }
 
-export const create_id_convention = async (payload) => {
+export const create_convention = async (payload) => {
   return await axios
-    .post(`${API_ROOT_URL}/api/v1/id_conventions`, payload, authorizationHeader())
+    .post(`${API_ROOT_URL}/api/v1/conventions`, payload, authorizationHeader())
     .then((response) => {
       return { success: true, data: response.data }
     })
@@ -923,9 +923,9 @@ export const create_id_convention = async (payload) => {
     })
 }
 
-export const update_id_convention = async (name, payload) => {
+export const update_convention = async (name, payload) => {
   return await axios
-    .patch(`${API_ROOT_URL}/api/v1/id_conventions/${encodeURIComponent(name)}`, payload, authorizationHeader())
+    .patch(`${API_ROOT_URL}/api/v1/conventions/${encodeURIComponent(name)}`, payload, authorizationHeader())
     .then(() => {
       return { success: true }
     })
@@ -935,9 +935,9 @@ export const update_id_convention = async (name, payload) => {
     })
 }
 
-export const delete_id_convention = async (name) => {
+export const delete_convention = async (name) => {
   return await axios
-    .delete(`${API_ROOT_URL}/api/v1/id_conventions/${encodeURIComponent(name)}`, authorizationHeader())
+    .delete(`${API_ROOT_URL}/api/v1/conventions/${encodeURIComponent(name)}`, authorizationHeader())
     .then(() => {
       return { success: true }
     })
@@ -947,12 +947,12 @@ export const delete_id_convention = async (name) => {
     })
 }
 
-// Download the ID conventions as a .json file
-export const export_id_conventions = async () => {
+// Download the conventions as a .json file
+export const export_conventions = async () => {
   return await axios
-    .get(`${API_ROOT_URL}/api/v1/id_conventions/export`, authorizationHeader())
+    .get(`${API_ROOT_URL}/api/v1/conventions/export`, authorizationHeader())
     .then((response) => {
-      FileDownload(JSON.stringify(response.data, null, 2), `sealog_id_conventions_${moment.utc().format('YYYYMMDD')}.json`)
+      FileDownload(JSON.stringify(response.data, null, 2), `sealog_conventions_${moment.utc().format('YYYYMMDD')}.json`)
       return { success: true }
     })
     .catch((error) => {
@@ -961,8 +961,8 @@ export const export_id_conventions = async () => {
     })
 }
 
-// Import ID conventions from a .json file: { created, updated }
-export const import_id_conventions = async (file) => {
+// Import conventions from a .json file: { created, updated }
+export const import_conventions = async (file) => {
   let definitions
   try {
     definitions = JSON.parse(await file.text())
@@ -971,7 +971,7 @@ export const import_id_conventions = async (file) => {
   }
 
   return await axios
-    .post(`${API_ROOT_URL}/api/v1/id_conventions/import`, definitions, authorizationHeader())
+    .post(`${API_ROOT_URL}/api/v1/conventions/import`, definitions, authorizationHeader())
     .then((response) => {
       return { success: true, data: response.data }
     })
@@ -985,7 +985,7 @@ export const import_id_conventions = async (file) => {
 // at ts would be suggested, like get_sequence_next
 export const get_next_record_id = async (name, ts) => {
   return await axios
-    .get(`${API_ROOT_URL}/api/v1/id_conventions/${name}/next`, { ...authorizationHeader(), params: { ts } })
+    .get(`${API_ROOT_URL}/api/v1/conventions/${name}/next`, { ...authorizationHeader(), params: { ts } })
     .then((response) => {
       return { data: response.data }
     })

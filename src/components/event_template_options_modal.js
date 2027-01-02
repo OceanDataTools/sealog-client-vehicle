@@ -22,7 +22,7 @@ import {
   authorizationHeader,
   create_event_aux_data,
   get_cruises_at,
-  get_id_conventions,
+  get_conventions,
   get_lowerings_at,
   get_sequence_current,
   get_sequence_next,
@@ -31,7 +31,7 @@ import {
 } from '../api'
 import { _cruise_, _lowering_ } from '../vocab'
 import { API_ROOT_URL } from '../client_settings'
-import { conventionWarning } from '../id_conventions'
+import { conventionWarning } from '../conventions'
 import { DATE_PLACEHOLDERS, dateValues, fillPlaceholders, matchesFormat, nextIdWarning, nonStandardId, placeholders } from '../sequences'
 import { splitValues } from '../vocabularies'
 
@@ -96,7 +96,7 @@ class EventTemplateOptionsModal extends Component {
       refIds: {},
       // The sequences' formats, by name, to check typed IDs against
       formats: {},
-      // The ID conventions text options are checked against
+      // The conventions text options are checked against
       conventions: [],
       submitError: null
     }
@@ -126,7 +126,7 @@ class EventTemplateOptionsModal extends Component {
   async fetchFormats() {
     const { eventTemplate } = this.props
     const checked = Boolean(eventTemplate && eventTemplate.event_options.some((option) => option.event_option_pattern))
-    const [sequences, conventions] = await Promise.all([get_sequences(), checked ? get_id_conventions() : []])
+    const [sequences, conventions] = await Promise.all([get_sequences(), checked ? get_conventions() : []])
     if (!this.finalized) {
       this.setState({ conventions, formats: Object.fromEntries(sequences.map((sequence) => [sequence.name, sequence.format])) })
     }

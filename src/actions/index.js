@@ -634,9 +634,9 @@ export const gotoProfile = () => {
   }
 }
 
-export const gotoIdConventions = () => {
+export const gotoConventions = () => {
   return (dispatch) => {
-    return dispatch(push(`/id_conventions`))
+    return dispatch(push(`/conventions`))
   }
 }
 

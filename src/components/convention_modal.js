@@ -2,8 +2,8 @@ import React, { Component } from 'react'
 import { connectModal } from 'redux-modal'
 import PropTypes from 'prop-types'
 import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
-import { create_id_convention, update_id_convention } from '../api'
-import { canNumber, conventionWarning, parsePattern, RECORD_CONVENTIONS } from '../id_conventions'
+import { create_convention, update_convention } from '../api'
+import { canNumber, conventionWarning, parsePattern, RECORD_CONVENTIONS } from '../conventions'
 import { sequenceExample } from '../sequences'
 import { apiErrorMessage } from '../utils'
 import { _cruise_, _Cruise_, _lowering_, _Lowering_ } from '../vocab'
@@ -16,7 +16,7 @@ export const RECORD_TITLES = { cruise_id: `${_Cruise_} IDs`, lowering_id: `${_Lo
 
 // Create a pattern, or edit one (convention given); its name can't change.
 // The ones for new cruises and lowerings can use a sequence instead.
-class IdConventionModal extends Component {
+class ConventionModal extends Component {
   constructor(props) {
     super(props)
 
@@ -80,7 +80,7 @@ class IdConventionModal extends Component {
     }
 
     this.setState({ submitting: true, error: null })
-    const response = convention ? await update_id_convention(convention.name, fields) : await create_id_convention({ name, ...fields })
+    const response = convention ? await update_convention(convention.name, fields) : await create_convention({ name, ...fields })
 
     if (response.error) {
       this.setState({ submitting: false, error: apiErrorMessage(response.error) })
@@ -292,7 +292,7 @@ class IdConventionModal extends Component {
 }
 
 // handleDone is only missing while the modal animates closed
-IdConventionModal.propTypes = {
+ConventionModal.propTypes = {
   convention: PropTypes.object,
   handleDone: PropTypes.func,
   handleHide: PropTypes.func.isRequired,
@@ -300,4 +300,4 @@ IdConventionModal.propTypes = {
   show: PropTypes.bool.isRequired
 }
 
-export default connectModal({ name: 'idConvention', destroyOnHide: true })(IdConventionModal)
+export default connectModal({ name: 'convention', destroyOnHide: true })(ConventionModal)

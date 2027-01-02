@@ -3,8 +3,8 @@ import { connect } from 'react-redux'
 import { change, formValueSelector } from 'redux-form'
 import moment from 'moment'
 import PropTypes from 'prop-types'
-import { get_id_conventions, get_next_record_id, get_sequences } from '../api'
-import { conventionWarning, recordConvention } from '../id_conventions'
+import { get_conventions, get_next_record_id, get_sequences } from '../api'
+import { conventionWarning, recordConvention } from '../conventions'
 import { nextIdWarning } from '../sequences'
 
 // Gives a cruise or lowering form (form) what it needs for its ID field (name)
@@ -22,7 +22,7 @@ export const withRecordId = (Form, { form, name, record }) => {
     }
 
     async componentDidMount() {
-      const convention = recordConvention(await get_id_conventions(), name)
+      const convention = recordConvention(await get_conventions(), name)
       const sequence = convention.sequence && (await get_sequences()).find((item) => item.name === convention.sequence)
       if (!this.unmounted) {
         this.setState({ convention, format: sequence ? sequence.format : undefined }, () => this.fetchNext())

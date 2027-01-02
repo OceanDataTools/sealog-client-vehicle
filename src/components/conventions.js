@@ -5,20 +5,20 @@ import { Button, Card, Col, OverlayTrigger, Row, Table, Tooltip } from 'react-bo
 import PropTypes from 'prop-types'
 import { Client } from '@hapi/nes/lib/client'
 import DeleteModal from './delete_modal'
-import IdConventionModal, { RECORD_TITLES } from './id_convention_modal'
+import ConventionModal, { RECORD_TITLES } from './convention_modal'
 import { renderAlert, renderMessage } from './form_elements'
-import { delete_id_convention, export_id_conventions, get_id_conventions, get_sequences, import_id_conventions } from '../api'
-import { RECORD_CONVENTIONS, recordConvention } from '../id_conventions'
+import { delete_convention, export_conventions, get_conventions, get_sequences, import_conventions } from '../api'
+import { RECORD_CONVENTIONS, recordConvention } from '../conventions'
 import { sequenceExample } from '../sequences'
 import { apiErrorMessage, connectWSClient } from '../utils'
 import { WS_ROOT_URL } from '../client_settings'
 import { _cruises_, _lowerings_ } from '../vocab'
 import * as mapDispatchToProps from '../actions'
 
-// ID conventions (sealog-server lib/id_conventions.js): what new cruise and
+// Conventions (sealog-server lib/conventions.js): what new cruise and
 // lowering IDs follow, and the patterns text options in event templates are
 // checked against. Admin only.
-class IdConventions extends Component {
+class Conventions extends Component {
   constructor(props) {
     super(props)
 
@@ -41,7 +41,7 @@ class IdConventions extends Component {
   componentDidMount() {
     this.fetchConventions()
     connectWSClient(this.client, {
-      '/ws/status/updateIdConventions': this.fetchConventions,
+      '/ws/status/updateConventions': this.fetchConventions,
       '/ws/status/updateSequences': this.fetchConventions
     })
   }
@@ -51,7 +51,7 @@ class IdConventions extends Component {
   }
 
   async fetchConventions() {
-    const [conventions, sequences] = await Promise.all([get_id_conventions(), get_sequences()])
+    const [conventions, sequences] = await Promise.all([get_conventions(), get_sequences()])
     this.setState({ conventions, sequences, fetching: false })
   }
 
@@ -61,7 +61,7 @@ class IdConventions extends Component {
 
   handleEdit(convention = null) {
     this.showResult(null, null)
-    this.props.showModal('idConvention', {
+    this.props.showModal('convention', {
       convention,
       sequences: this.state.sequences,
       handleDone: (message) => {
@@ -76,7 +76,7 @@ class IdConventions extends Component {
       id: name,
       handleDelete: async (id) => {
         this.showResult(null, null)
-        const response = await delete_id_convention(id)
+        const response = await delete_convention(id)
         if (response.error) {
           this.showResult(`Could not delete ${id}: ${apiErrorMessage(response.error)}`, null)
         } else {
@@ -91,7 +91,7 @@ class IdConventions extends Component {
 
   async handleExport() {
     this.showResult(null, null)
-    const response = await export_id_conventions()
+    const response = await export_conventions()
     if (response.error) {
       this.showResult(`Could not export: ${apiErrorMessage(response.error)}`, null)
     }
@@ -106,7 +106,7 @@ class IdConventions extends Component {
 
     this.showResult(null, null)
     this.setState({ importing: true })
-    const response = await import_id_conventions(file)
+    const response = await import_conventions(file)
     this.setState({ importing: false })
 
     if (response.error) {
@@ -252,11 +252,11 @@ class IdConventions extends Component {
     return (
       <React.Fragment>
         <DeleteModal />
-        <IdConventionModal />
+        <ConventionModal />
         <Row className='py-2 px-1 d-flex justify-content-center'>
           <Col className='px-1' sm={12} lg={10} xl={8}>
             <Card className='border-secondary'>
-              <Card.Header>ID Conventions</Card.Header>
+              <Card.Header>Conventions</Card.Header>
               <Card.Body className='pb-1'>
                 <p className='small text-muted'>
                   Values that don&apos;t follow a pattern get a warning, but can still be saved. New {_cruises_} and {_lowerings_} can take
@@ -269,7 +269,7 @@ class IdConventions extends Component {
                     {this.renderTable('Patterns for event options', patterns, 'No patterns yet.')}
                   </React.Fragment>
                 ) : (
-                  <p>This server doesn&apos;t have ID conventions. They need sealog-server 2.8.0 or later.</p>
+                  <p>This server doesn&apos;t have conventions. They need sealog-server 2.8.0 or later.</p>
                 )}
                 {renderAlert(this.state.error)}
                 {renderMessage(this.state.message)}
@@ -283,7 +283,7 @@ class IdConventions extends Component {
   }
 }
 
-IdConventions.propTypes = {
+Conventions.propTypes = {
   roles: PropTypes.array,
   showModal: PropTypes.func.isRequired
 }
@@ -294,4 +294,4 @@ const mapStateToProps = (state) => {
   }
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(IdConventions)
+export default connect(mapStateToProps, mapDispatchToProps)(Conventions)

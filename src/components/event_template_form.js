@@ -20,7 +20,7 @@ import {
 import VocabularyOptionField, { clearVocabularyCache, VOCABULARY_OPTION_TYPES } from './vocabulary_option_field'
 import VisibilityValuesField, { asList } from './visibility_values_field'
 import TermSelectField from './term_select_field'
-import { get_id_conventions, get_sequences } from '../api'
+import { get_conventions, get_sequences } from '../api'
 import { sequenceExample, sequenceRefs } from '../sequences'
 import * as mapDispatchToProps from '../actions'
 import { CREATE_EVENT_TEMPLATE_ERROR, UPDATE_EVENT_TEMPLATE_ERROR } from '../actions/types'
@@ -192,7 +192,7 @@ class EventTemplateForm extends Component {
     connectWSClient(this.client, {
       '/ws/status/updateVocabularies': () => this.setState((state) => ({ vocabularyRevision: state.vocabularyRevision + 1 })),
       '/ws/status/updateSequences': () => this.fetchSequences(),
-      '/ws/status/updateIdConventions': () => this.fetchConventions()
+      '/ws/status/updateConventions': () => this.fetchConventions()
     })
   }
 
@@ -204,7 +204,7 @@ class EventTemplateForm extends Component {
   }
 
   async fetchConventions() {
-    const conventions = await get_id_conventions()
+    const conventions = await get_conventions()
     if (!this.unmounted) {
       this.setState({ conventions })
     }
@@ -725,7 +725,7 @@ class EventTemplateForm extends Component {
     )
   }
 
-  // The ID convention a text option is checked against
+  // The convention a text option is checked against
   renderPatternField(prefix, index) {
     const chosen = this.props.event_options[index].event_option_pattern
     const convention = this.state.conventions.find((item) => item.name === chosen)
@@ -753,7 +753,7 @@ class EventTemplateForm extends Component {
           ) : chosen && this.state.conventions.length ? (
             <span className='text-danger'>{chosen} doesn&apos;t exist on this server.</span>
           ) : (
-            'Optional: an ID convention to warn about other values.'
+            'Optional: a convention to warn about other values.'
           )}
         </Col>
       </Row>
