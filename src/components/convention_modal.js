@@ -267,6 +267,12 @@ class ConventionModal extends Component {
                 <Form.Text>Shown in the empty field.</Form.Text>
               </Form.Group>
             )}
+            {source === 'none' && !this.state.example && RECORD_CONVENTIONS[convention.name].pattern && (
+              <p className='small text-warning mb-2'>
+                This client&apos;s .env file still sets a pattern (SEALOG_{convention.name.toUpperCase()}_REGEX), which applies while
+                nothing is set here. To stop the check, remove it there or enter an example above.
+              </p>
+            )}
             <Form.Group className='mb-2'>
               <Form.Label>Description (optional)</Form.Label>
               <Form.Control size='sm' name='description' value={this.state.description} onChange={this.set('description')} />
