@@ -20,6 +20,9 @@ export const parsePattern = (pattern) => {
   }
 }
 
+// The example itself, when it's written like a placeholder: 'i.e. CS2001'
+export const bareExample = (example) => (example || '').replace(/^\s*(i\.?e\.?|e\.?g\.?)[\s:,]+/i, '')
+
 // The warning for a value that doesn't match the convention's pattern (what:
 // 'ID' or 'value'), or undefined
 export const conventionWarning = (convention, value, what = 'value') => {
@@ -29,7 +32,7 @@ export const conventionWarning = (convention, value, what = 'value') => {
   }
 
   const { hint, example } = convention
-  const advice = [hint && hint.replace(/[.\s]+$/, ''), example && `e.g. ${example}`].filter(Boolean).join(', ')
+  const advice = [hint && hint.replace(/[.\s]+$/, ''), example && `e.g. ${bareExample(example)}`].filter(Boolean).join(', ')
   return advice ? `Non-standard ${what}. ${advice[0].toUpperCase()}${advice.slice(1)}` : `Non-standard ${what}`
 }
 

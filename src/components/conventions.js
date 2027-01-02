@@ -5,6 +5,7 @@ import { Button, Card, Col, OverlayTrigger, Row, Table, Tooltip } from 'react-bo
 import PropTypes from 'prop-types'
 import { Client } from '@hapi/nes/lib/client'
 import DeleteModal from './delete_modal'
+import PatternGuide from './pattern_guide'
 import ConventionModal, { RECORD_TITLES } from './convention_modal'
 import { renderAlert, renderMessage } from './form_elements'
 import { delete_convention, export_conventions, get_conventions, get_sequences, import_conventions } from '../api'
@@ -263,6 +264,7 @@ class Conventions extends Component {
                   their IDs from a sequence instead. <strong>Text</strong> options in event templates can be checked against the patterns
                   below.
                 </p>
+                <PatternGuide />
                 {this.state.fetching || this.state.conventions.length ? (
                   <React.Fragment>
                     {this.renderTable('New records', records, '')}

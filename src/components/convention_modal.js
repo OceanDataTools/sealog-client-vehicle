@@ -2,8 +2,9 @@ import React, { Component } from 'react'
 import { connectModal } from 'redux-modal'
 import PropTypes from 'prop-types'
 import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import PatternGuide from './pattern_guide'
 import { create_convention, update_convention } from '../api'
-import { canNumber, conventionWarning, parsePattern, RECORD_CONVENTIONS } from '../conventions'
+import { bareExample, canNumber, conventionWarning, parsePattern, RECORD_CONVENTIONS } from '../conventions'
 import { sequenceExample } from '../sequences'
 import { apiErrorMessage } from '../utils'
 import { _cruise_, _Cruise_, _lowering_, _Lowering_ } from '../vocab'
@@ -194,6 +195,7 @@ class ConventionModal extends Component {
             just a part.
           </Form.Text>
         </Form.Group>
+        <PatternGuide />
         <Row>
           <Form.Group as={Col} sm={8} className='mb-2'>
             <Form.Label>Hint (optional)</Form.Label>
@@ -209,7 +211,7 @@ class ConventionModal extends Component {
           <Form.Group as={Col} sm={4} className='mb-2'>
             <Form.Label>Example (optional)</Form.Label>
             <Form.Control size='sm' name='example' value={this.state.example} placeholder='e.g. AB123' onChange={this.set('example')} />
-            {this.state.example && conventionWarning({ pattern }, this.state.example) && (
+            {this.state.example && conventionWarning({ pattern }, bareExample(this.state.example)) && (
               <Form.Text className='text-warning'>It doesn&apos;t match the pattern.</Form.Text>
             )}
           </Form.Group>
