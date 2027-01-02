@@ -3,7 +3,7 @@ import { compose } from 'redux'
 import { connect } from 'react-redux'
 import { reduxForm, Field } from 'redux-form'
 import { Button, Col, Form, Row } from 'react-bootstrap'
-import { renderDateTimePicker, renderTextField, dateFormat } from './form_elements'
+import { isValidDate, renderDateTimePicker, renderTextField, dateFormat } from './form_elements'
 import { START_MILESTONE, STOP_MILESTONE, ABORT_MILESTONE, MILESTONES } from '../milestones'
 import moment from 'moment'
 import PropTypes from 'prop-types'
@@ -64,7 +64,7 @@ class LoweringStatsForm extends Component {
   render() {
     const { handleSubmit, submitting, valid, pristine } = this.props
 
-    if (this.props.roles && (this.props.roles.includes('admin') || this.props.roles.includes('cruise_manager'))) {
+    if (this.props.roles && this.props.roles.includes('admin')) {
       return (
         <Form onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
           <Row>
@@ -257,13 +257,13 @@ const validate = (formProps) => {
 
   if (formProps.start_ts === '') {
     errors.start_ts = 'Required'
-  } else if (!moment.utc(formProps.start_ts).isValid()) {
+  } else if (!isValidDate(formProps.start_ts)) {
     errors.start_ts = 'Invalid timestamp'
   }
 
   if (formProps.stop_ts === '') {
     errors.stop_ts = 'Required'
-  } else if (!moment.utc(formProps.stop_ts).isValid()) {
+  } else if (!isValidDate(formProps.stop_ts)) {
     errors.stop_ts = 'Invalid timestamp'
   }
 
@@ -283,6 +283,12 @@ const validate = (formProps) => {
 
     errors.milestones = { ...errors.milestones, ...areDatetimesContained(dates, formProps.start_ts, formProps.stop_ts) }
   }
+
+  Object.entries(formProps.milestones).forEach(([name, ts]) => {
+    if (ts && !isValidDate(ts)) {
+      errors.milestones[name] = 'Invalid timestamp'
+    }
+  })
 
   if (!(formProps.stats.max_depth >= 0)) {
     errors.stats.max_depth = 'Must be a positive floating point number'

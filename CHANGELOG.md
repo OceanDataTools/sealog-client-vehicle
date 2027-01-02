@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.0] - 2027-01-02
+
+Release together with sealog-server 2.8.0, which fixes serious security problems. Earlier clients get no live updates from it. This version also works with sealog-server 2.6.0 or later.
+
+### Added
+- **Conventions page** (System Management → Conventions, admins): set what new cruise and lowering IDs follow, and patterns for values in events. They are kept on the server, so they apply to every client. Patterns only warn: anything can still be saved. The edit dialog has a short guide to writing one. Needs sealog-server 2.8.0
+- **New cruises and lowerings can take their IDs from a sequence.** The form fills in the next ID, which can still be edited, and warns when a typed one skips numbers. Lowerings can be numbered across all cruises or start again in each
+- **Text options in event templates can be checked against a pattern** ("Check against"). The logging dialog warns about values that don't match, with the pattern's hint and example
+
+`SEALOG_CRUISE_ID_REGEX`, `SEALOG_CRUISE_ID_PLACEHOLDER` and the same two settings for lowerings keep working. They apply while nothing is set on the Conventions page, and will be removed in 3.0.
+
+### Changed
+- **Cruise managers editing a cruise or lowering** no longer send the fields only admins can change, such as the dates. The cruise form resets the stop time to the end of the day, which the server now refuses from cruise managers
+- **Milestones and stats** can be edited only by admins, so the lowering form shows the Milestones button only to them
+- **Cruise managers' user management** matches what the server allows them: creating users, resetting passwords, and adding or removing the Cruise Manager, Template Manager and Event Logger roles. The other roles and other users' names are shown but locked, and deleting, disabling and editing admins are hidden
+- Dependencies updated for security alerts: `axios` 1.23.0, `postcss-selector-parser` 7.2.1 and `semver`
+
+### Fixed
+- **Power Loggers** can log events without also being Event Loggers. Admin-only event templates are offered to them by servers that support the role
+- **Live updates** send the user's login when connecting, as sealog-server 2.8.0 requires. It was left out by mistake, and earlier servers didn't check
+- **Dates and times can be typed by hand.** The fields no longer rewrite the text on each keystroke, and a half-typed date can't be submitted (#165)
+- **Saving, logging in or importing while the server is unreachable** now shows an error (#166)
+- **Images without a filename** no longer blank the page. They are left out (#167)
+
+### If you have your own version of this client
+You can keep it and copy two small changes. Both also work with sealog-server 2.6.0 and 2.7.x, so make them before upgrading the server.
+
+1. **Needed: send the login with live updates** (ecf53a6). Otherwise new events only show after a reload once the server is 2.8.0. Add the missing `()` in `src/utils.js` and `src/components/execute_modal.js`, and anywhere else you find it:
+
+   ```diff
+   -    await client.connect({ auth: authorizationHeader })
+   +    await client.connect({ auth: authorizationHeader() })
+   ```
+
+2. **Needed if you use the Cruise Manager role: send only the fields cruise managers can edit** (8590ff8). Otherwise the server can refuse their changes to a cruise or lowering. The change is in `src/components/cruise_form.js`, `lowering_form.js` and `lowering_stats_form.js`.
+
+To copy them with git, run `git cherry-pick ecf53a6 8590ff8` with this repository as a remote. If `CHANGELOG.md` conflicts, keep your own. Conventions and the other additions are optional, and `.env` settings keep working.
+
 ## [2.7.0] - 2026-11-30
 
 Works with sealog-server 2.6.0 or later.

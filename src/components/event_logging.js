@@ -10,7 +10,7 @@ import EventShowDetailsModal from './event_show_details_modal'
 
 class EventLogging extends Component {
   render() {
-    if (this.props.roles && this.props.roles.some((item) => ['admin', 'cruise_manager', 'event_logger'].includes(item))) {
+    if (this.props.roles && this.props.roles.some((item) => ['admin', 'cruise_manager', 'event_logger', 'power_logger'].includes(item))) {
       return (
         <React.Fragment>
           <EventShowDetailsModal />

@@ -99,10 +99,12 @@ import {
 } from './types'
 
 import { ROOT_PATH } from '../client_settings'
-import { combineFulltextFilter } from '../utils'
+import { apiErrorData, combineFulltextFilter } from '../utils'
 
 const port = window.location.port ? ':' + window.location.port : ''
 export const resetURL = window.location.protocol + '//' + window.location.hostname + port + ROOT_PATH + 'resetPassword/'
+
+const _errorMessage = (error) => apiErrorData(error).message || 'Unknown error'
 
 export const advanceReviewReplayTo = (id) => {
   return async (dispatch) => {
@@ -139,11 +141,11 @@ export const autoLogin = ({ loginToken, reCaptcha = null }) => {
       } else {
         if (response.error.response && response.error.response.status !== 401) {
           // If request is unauthenticated
-          return dispatch(authError(response.error.response.data.message))
+          return dispatch(authError(_errorMessage(response.error)))
         } else if (response.error.message == 'Network Error') {
           return dispatch(authError('Unable to connect to server'))
         }
-        return dispatch(authError(response.error.response.data.message))
+        return dispatch(authError(_errorMessage(response.error)))
       }
     })
   }
@@ -181,7 +183,7 @@ export const createCruise = (formProps) => {
       dispatch(createCruiseSuccess(`${_Cruise_} created`))
       return dispatch(fetchCruises())
     }
-    return dispatch(createCruiseError(response.error.response.data.message))
+    return dispatch(createCruiseError(_errorMessage(response.error)))
   }
 }
 
@@ -197,10 +199,6 @@ export const createCruiseSuccess = (message) => {
     type: CREATE_CRUISE_SUCCESS,
     payload: message
   }
-}
-
-const _eventErrorMessage = (error) => {
-  return (error.response && error.response.data && error.response.data.message) || 'Unable to reach server'
 }
 
 export const createEventError = (message) => {
@@ -272,7 +270,7 @@ export const createEvent = ({ event_value, event_free_text = '', event_options, 
     if (response.success) {
       return response.data.insertedEvent
     }
-    dispatch(createEventError(_eventErrorMessage(response.error)))
+    dispatch(createEventError(_errorMessage(response.error)))
   }
 }
 
@@ -291,7 +289,7 @@ export const createEventTemplate = (formProps) => {
       dispatch(createEventTemplateSuccess('Event Template created'))
       return dispatch(fetchEventTemplates())
     }
-    return dispatch(createEventTemplateError(_eventErrorMessage(response.error)))
+    return dispatch(createEventTemplateError(_errorMessage(response.error)))
   }
 }
 
@@ -317,7 +315,7 @@ export const createLowering = (formProps) => {
       dispatch(createLoweringSuccess(`${_Lowering_} created`))
       return dispatch(fetchLowerings())
     }
-    return dispatch(createLoweringError(response.error.response.data.message))
+    return dispatch(createLoweringError(_errorMessage(response.error)))
   }
 }
 
@@ -345,7 +343,7 @@ export const createUser = (formProps) => {
       dispatch(createUserSuccess('User created'))
       return dispatch(fetchUsers())
     }
-    return dispatch(createUserError(response.error.response.data.message))
+    return dispatch(createUserError(_errorMessage(response.error)))
   }
 }
 
@@ -572,7 +570,7 @@ export const forgotPassword = ({ email, reCaptcha = null }) => {
     if (response.success) {
       return dispatch(authSuccess(response.data.message))
     }
-    return dispatch(authError(response.error.response.data.message))
+    return dispatch(authError(_errorMessage(response.error)))
   }
 }
 
@@ -636,6 +634,12 @@ export const gotoProfile = () => {
   }
 }
 
+export const gotoConventions = () => {
+  return (dispatch) => {
+    return dispatch(push(`/conventions`))
+  }
+}
+
 export const gotoSequences = () => {
   return (dispatch) => {
     return dispatch(push(`/sequences`))
@@ -674,7 +678,7 @@ export const hideCruise = (id) => {
     if (response.success) {
       return dispatch(fetchCruises())
     }
-    return dispatch(updateCruiseError(response.error.response.data.message))
+    return dispatch(updateCruiseError(_errorMessage(response.error)))
   }
 }
 
@@ -686,7 +690,7 @@ export const hideLowering = (id) => {
     if (response.success) {
       return dispatch(fetchLowerings())
     }
-    return dispatch(updateLoweringError(response.error.response.data.message))
+    return dispatch(updateLoweringError(_errorMessage(response.error)))
   }
 }
 
@@ -803,12 +807,12 @@ export const login = ({ username, password, reCaptcha = null }) => {
       }
 
       if (response.error.response && response.error.response.status !== 401) {
-        return dispatch(authError(response.error.response.data.message))
+        return dispatch(authError(_errorMessage(response.error)))
       } else if (response.error.message == 'Network Error') {
         return dispatch(authError('Unable to connect to server'))
       }
 
-      return dispatch(authError(response.error.response.data.message))
+      return dispatch(authError(_errorMessage(response.error)))
     })
   }
 }
@@ -831,7 +835,7 @@ export const registerUser = ({ username, fullname, password, email, reCaptcha = 
     if (response.success) {
       return dispatch(registerUserSuccess('User created'))
     }
-    return dispatch(registerUserError(response.error.response.data.message))
+    return dispatch(registerUserError(_errorMessage(response.error)))
   }
 }
 
@@ -869,7 +873,7 @@ export const resetPassword = ({ token, password, reCaptcha = null }) => {
       if (response.success) {
         return dispatch(authSuccess('Password Reset'))
       }
-      return dispatch(authError(response.error.response.data.message))
+      return dispatch(authError(_errorMessage(response.error)))
     })
   }
 }
@@ -882,7 +886,7 @@ export const showCruise = (id) => {
     if (response.success) {
       return dispatch(fetchCruises())
     }
-    return dispatch(updateCruiseError(response.error.response.data.message))
+    return dispatch(updateCruiseError(_errorMessage(response.error)))
   }
 }
 
@@ -894,7 +898,7 @@ export const showLowering = (id) => {
     if (response.success) {
       return dispatch(fetchLowerings())
     }
-    return dispatch(updateLoweringError(response.error.response.data.message))
+    return dispatch(updateLoweringError(_errorMessage(response.error)))
   }
 }
 
@@ -928,7 +932,7 @@ export const updateCruise = (formProps) => {
       dispatch(fetchCruises())
       return dispatch(updateCruiseSuccess(`${_Cruise_} updated`))
     } else {
-      return dispatch(updateCruiseError(response.error.response.data.message))
+      return dispatch(updateCruiseError(_errorMessage(response.error)))
     }
   }
 }
@@ -953,7 +957,7 @@ export const updateEvent = (formProps) => {
     if (response.success) {
       return dispatch({ type: UPDATE_EVENT, payload: formProps })
     }
-    const message = _eventErrorMessage(response.error)
+    const message = _errorMessage(response.error)
     dispatch(updateEventError(message))
     // For callers that show the error themselves
     return { error: message }
@@ -982,7 +986,7 @@ export const updateEventTemplate = (formProps) => {
       dispatch(fetchEventTemplates())
       return dispatch(updateEventTemplateSuccess('Event template updated'))
     }
-    return dispatch(updateEventTemplateError(_eventErrorMessage(response.error)))
+    return dispatch(updateEventTemplateError(_errorMessage(response.error)))
   }
 }
 
@@ -1016,7 +1020,7 @@ export const updateLowering = (formProps) => {
       dispatch(fetchLowerings())
       return dispatch(updateLoweringSuccess(`${_Lowering_} updated`))
     } else {
-      return dispatch(updateLoweringError(response.error.response.data.message))
+      return dispatch(updateLoweringError(_errorMessage(response.error)))
     }
   }
 }
@@ -1063,7 +1067,7 @@ export const updateProfile = (formProps) => {
       dispatch(updateProfileState())
       return dispatch(updateProfileSuccess('User updated'))
     } else {
-      return dispatch(updateProfileError(response.error.response.data.message))
+      return dispatch(updateProfileError(_errorMessage(response.error)))
     }
   }
 }
@@ -1102,7 +1106,7 @@ export const updateUser = (formProps) => {
       dispatch(fetchUsers())
       return dispatch(updateUserSuccess('User updated'))
     }
-    return dispatch(updateUserError(response.error.response.data.message))
+    return dispatch(updateUserError(_errorMessage(response.error)))
   }
 }
 

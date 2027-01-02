@@ -1,17 +1,27 @@
 import React, { Component } from 'react'
 import { compose } from 'redux'
 import { connect } from 'react-redux'
-import { reduxForm, Field, change } from 'redux-form'
+import { reduxForm, Field, change, getFormValues, updateSyncWarnings } from 'redux-form'
 import { Button, Card, Form, Row } from 'react-bootstrap'
-import { renderAlert, renderDatePicker, renderMessage, renderTextField, renderTextArea, dateFormat, revalidateForm } from './form_elements'
+import {
+  isValidDate,
+  renderAlert,
+  renderDatePicker,
+  renderMessage,
+  renderTextField,
+  renderTextArea,
+  dateFormat,
+  revalidateForm
+} from './form_elements'
 import moment from 'moment'
 import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { FilePond } from 'react-filepond'
 import CopyCruiseToClipboard from './copy_cruise_to_clipboard'
 import { authorizationHeader, handle_cruise_file_delete, handle_cruise_file_download, CRUISE_ROUTE } from '../api'
-import { API_ROOT_URL, CRUISE_ID_PLACEHOLDER, CRUISE_ID_REGEX, DEFAULT_VESSEL } from '../client_settings'
+import { API_ROOT_URL, DEFAULT_VESSEL } from '../client_settings'
 import { _Cruise_, _cruise_, _cruises_ } from '../vocab'
+import { renderIdNote, withRecordId } from './with_record_id'
 import * as mapDispatchToProps from '../actions'
 
 class CruiseForm extends Component {
@@ -34,6 +44,9 @@ class CruiseForm extends Component {
   componentDidUpdate(prevProps) {
     if (prevProps.cruise.id !== this.props.cruise.id) {
       revalidateForm(this.props, validate, warn)
+    } else if (prevProps.idCheck !== this.props.idCheck) {
+      // redux-form re-runs warn only when values change
+      this.props.dispatch(updateSyncWarnings('editCruise', warn(this.props.formValues, this.props)))
     }
   }
 
@@ -92,6 +105,15 @@ class CruiseForm extends Component {
     }
 
     formProps.cruise_additional_meta.cruise_files = this.pond.getFiles().map((file) => file.serverId)
+
+    // Only admins can change these, and the server refuses an update that does. The metadata is
+    // sent whole, as older servers replace it with what they are sent
+    if (!this.props.roles.includes('admin')) {
+      delete formProps.cruise_id
+      delete formProps.start_ts
+      delete formProps.stop_ts
+      delete formProps.cruise_hidden
+    }
 
     if (formProps.id) {
       this.props.updateCruise(formProps)
@@ -152,7 +174,7 @@ class CruiseForm extends Component {
                   name='cruise_id'
                   component={renderTextField}
                   label={`${_Cruise_} ID`}
-                  placeholder={CRUISE_ID_PLACEHOLDER ? CRUISE_ID_PLACEHOLDER : 'i.e. CS2001'}
+                  placeholder={this.props.idCheck.placeholder || 'i.e. CS2001'}
                   required={true}
                   disabled={not_admin}
                   sm={6}
@@ -193,6 +215,7 @@ class CruiseForm extends Component {
                   placeholder='i.e. Lost City, Mid Atlantic Ridge'
                 />
               </Row>
+              {renderIdNote(this.props.idCheck)}
               <Row>
                 <Field
                   name='cruise_additional_meta.cruise_description'
@@ -321,8 +344,10 @@ CruiseForm.propTypes = {
   cruises: PropTypes.array,
   dispatch: PropTypes.func.isRequired,
   errorMessage: PropTypes.string.isRequired,
+  formValues: PropTypes.object.isRequired,
   handleFormSubmit: PropTypes.func.isRequired,
   handleSubmit: PropTypes.func.isRequired,
+  idCheck: PropTypes.object.isRequired,
   initCruise: PropTypes.func.isRequired,
   leaveCruiseForm: PropTypes.func.isRequired,
   message: PropTypes.string.isRequired,
@@ -354,13 +379,13 @@ const validate = (formProps) => {
 
   if (formProps.start_ts === '') {
     errors.start_ts = 'Required'
-  } else if (!moment.utc(formProps.start_ts).isValid()) {
+  } else if (!isValidDate(formProps.start_ts)) {
     errors.start_ts = 'Invalid timestamp'
   }
 
   if (formProps.stop_ts === '') {
     errors.stop_ts = 'Required'
-  } else if (!moment.utc(formProps.stop_ts).isValid()) {
+  } else if (!isValidDate(formProps.stop_ts)) {
     errors.stop_ts = 'Invalid timestamp'
   }
 
@@ -389,8 +414,8 @@ const warn = (formProps, props) => {
     (props.cruises || []).some((other) => other.cruise_id === formProps.cruise_id && other.id !== props.cruise.id)
   ) {
     warnings.cruise_id = `A ${_cruise_} with this ID already exists`
-  } else if (formProps.cruise_id && CRUISE_ID_REGEX && !formProps.cruise_id.match(CRUISE_ID_REGEX)) {
-    warnings.cruise_id = 'Non-standard ID'
+  } else if (props.idCheck.warn(formProps.cruise_id)) {
+    warnings.cruise_id = props.idCheck.warn(formProps.cruise_id)
   }
 
   return warnings
@@ -406,6 +431,7 @@ const mapStateToProps = (state) => {
     errorMessage: state.cruise.cruise_error,
     message: state.cruise.cruise_message,
     initialValues: initialValues,
+    formValues: getFormValues('editCruise')(state) || initialValues,
     cruise: state.cruise.cruise,
     cruises: state.cruise.cruises,
     roles: state.user.profile.roles
@@ -413,6 +439,7 @@ const mapStateToProps = (state) => {
 }
 
 export default compose(
+  (Form) => withRecordId(Form, { form: 'editCruise', name: 'cruise_id', record: (state) => state.cruise.cruise }),
   connect(mapStateToProps, mapDispatchToProps),
   reduxForm({
     form: 'editCruise',

@@ -507,12 +507,12 @@ class LoweringStatsModal extends Component {
       ) : null
 
     const startMarker = //null
-      this.state.tracklines[this.state.posDataSource] && !this.state.tracklines[this.state.posDataSource].startPoint !== null ? (
+      this.state.tracklines[this.state.posDataSource] && this.state.tracklines[this.state.posDataSource].startPoint !== null ? (
         <CircleMarker center={this.state.tracklines[this.state.posDataSource].startPoint} radius={3} color={'green'} />
       ) : null
 
     const endMarker = //null
-      this.state.tracklines[this.state.posDataSource] && !this.state.tracklines[this.state.posDataSource].endPoint !== null ? (
+      this.state.tracklines[this.state.posDataSource] && this.state.tracklines[this.state.posDataSource].endPoint !== null ? (
         <CircleMarker center={this.state.tracklines[this.state.posDataSource].endPoint} radius={3} color={'red'} />
       ) : null
 

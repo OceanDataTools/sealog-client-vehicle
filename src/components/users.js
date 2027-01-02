@@ -12,7 +12,7 @@ import CustomPagination from './custom_pagination'
 import { USE_ACCESS_CONTROL } from '../client_settings'
 import { _Cruise_ } from '../vocab'
 import { create_user } from '../api'
-import { generateRandomCharacters } from '../utils'
+import { apiErrorData, generateRandomCharacters } from '../utils'
 import { resetURL } from '../actions/index'
 import * as mapDispatchToProps from '../actions'
 
@@ -167,12 +167,13 @@ class Users extends Component {
       return result
     }
 
-    if (response.error.response.data.statusCode == 400 && response.error.response.data.message == 'duplicate uesr ID') {
+    const error = apiErrorData(response.error)
+    if (error.statusCode == 400 && error.message == 'duplicate uesr ID') {
       result.skipped = true
       return result
     }
 
-    result.error = { ...response.error.response.data, id: id || 'unknown' }
+    result.error = { ...error, id: id || 'unknown' }
     return result
   }
   renderAddUserButton() {
@@ -219,17 +220,19 @@ class Users extends Component {
     }
 
     return userList.map((user) => {
-      const edit_icon = this.props.roles.some((item) => edit_roles.includes(item)) ? (
-        <OverlayTrigger placement='top' overlay={editTooltip}>
-          <FontAwesomeIcon
-            className='text-warning'
-            onClick={() => this.handleUserSelect(user.id)}
-            icon='pencil-alt'
-            fixedWidth
-            role='button'
-          />
-        </OverlayTrigger>
-      ) : null
+      const canEdit = this.props.roles.includes('admin') || !user.roles.includes('admin')
+      const edit_icon =
+        canEdit && this.props.roles.some((item) => edit_roles.includes(item)) ? (
+          <OverlayTrigger placement='top' overlay={editTooltip}>
+            <FontAwesomeIcon
+              className='text-warning'
+              onClick={() => this.handleUserSelect(user.id)}
+              icon='pencil-alt'
+              fixedWidth
+              role='button'
+            />
+          </OverlayTrigger>
+        ) : null
 
       const jwt_icon = this.props.roles.includes('admin') ? (
         <OverlayTrigger placement='top' overlay={tokenTooltip}>
@@ -244,7 +247,7 @@ class Users extends Component {
       ) : null
 
       const delete_icon =
-        user.id !== this.props.profileid && !disabledAccounts.includes(user.username) ? (
+        this.props.roles.includes('admin') && user.id !== this.props.profileid && !disabledAccounts.includes(user.username) ? (
           <OverlayTrigger placement='top' overlay={deleteTooltip}>
             <FontAwesomeIcon className='text-danger' onClick={() => this.handleUserDelete(user.id)} icon='trash' fixedWidth role='button' />
           </OverlayTrigger>
@@ -318,7 +321,7 @@ class Users extends Component {
             role='button'
           />
         </OverlayTrigger>
-        {!system ? (
+        {!system && this.props.roles.includes('admin') ? (
           <OverlayTrigger placement='top' overlay={deleteAllNonSystemTooltip}>
             <FontAwesomeIcon
               className='float-end pt-2 text-danger'

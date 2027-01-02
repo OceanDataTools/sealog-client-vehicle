@@ -1,7 +1,8 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Alert, Col, Dropdown, Form, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import Datetime from 'react-datetime'
 import moment from 'moment'
+import PropTypes from 'prop-types'
 import { updateSyncErrors, updateSyncWarnings } from 'redux-form'
 
 export const dateFormat = 'YYYY-MM-DD'
@@ -186,6 +187,63 @@ export const renderColorSelectField = ({
   )
 }
 
+// Dates loaded from the server are ISO strings, dates picked or fully typed are
+// moment objects. Anything else is a date the user is still typing.
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/
+
+const isCompleteDate = (value) => {
+  if (typeof value === 'string') {
+    return ISO_TIMESTAMP.test(value) && moment.utc(value, moment.ISO_8601, true).isValid()
+  }
+  return Boolean(value) && moment.utc(value).isValid()
+}
+
+// For validating date fields. moment.utc() alone also accepts half-typed dates,
+// e.g. "2026-1" becomes January 1st. A field that isn't set yet is valid.
+export const isValidDate = (value) => value === undefined || isCompleteDate(value)
+
+const DateTimeInput = ({ input, dateFormat, timeFormat, disabled }) => {
+  // Holds the typed text until the form has the new value. Without it the old
+  // value is briefly put back, which moves the cursor to the end.
+  const [typed, setTyped] = useState(null)
+  useEffect(() => setTyped(null), [input.value])
+
+  const format = timeFormat ? `${dateFormat} ${timeFormat}` : dateFormat
+  const complete = isCompleteDate(input.value)
+  const value = complete ? moment.utc(input.value).format(format) : null
+  const text = typed ?? value ?? input.value ?? ''
+
+  // Accept times typed without seconds or milliseconds
+  const handleBlur = () => {
+    if (timeFormat && !complete && typeof input.value === 'string') {
+      const date = moment.utc(input.value.trim(), ['YYYY-MM-DD HH:mm:ss.SSS', 'YYYY-MM-DD HH:mm:ss', 'YYYY-MM-DD HH:mm'], true)
+      if (date.isValid()) {
+        input.onChange(date)
+      }
+    }
+  }
+
+  return (
+    <Datetime
+      className='rdtPicker-sealog'
+      utc={true}
+      value={value}
+      onChange={input.onChange}
+      dateFormat={dateFormat}
+      timeFormat={timeFormat}
+      inputProps={{ disabled, onChange: (event) => setTyped(event.target.value), onBlur: handleBlur }}
+      renderInput={(props) => <input {...props} name={input.name} value={text} />}
+    />
+  )
+}
+
+DateTimeInput.propTypes = {
+  input: PropTypes.object.isRequired,
+  dateFormat: PropTypes.string.isRequired,
+  timeFormat: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]).isRequired,
+  disabled: PropTypes.bool
+}
+
 export const renderDatePicker = ({
   input,
   className = 'pb-2',
@@ -207,19 +265,7 @@ export const renderDatePicker = ({
         {label}
         {requiredField}
       </Form.Label>
-      <Datetime
-        className='rdtPicker-sealog'
-        {...input}
-        utc={true}
-        value={input.value ? moment.utc(input.value).format(dateFormat) : null}
-        dateFormat={dateFormat}
-        timeFormat={false}
-        selected={input.value ? moment.utc(input.value, dateFormat) : null}
-        inputProps={{ disabled }}
-        renderInput={(props) => {
-          return <input {...props} value={input.value ? props.value : ''} />
-        }}
-      />
+      <DateTimeInput input={input} dateFormat={dateFormat} timeFormat={false} disabled={disabled} />
       {error ? (
         <div className={'w-100 mt-1 text-danger'} style={{ fontSize: '.7rem' }}>
           {error}
@@ -255,19 +301,7 @@ export const renderDateTimePicker = ({
           {requiredField}
         </Form.Label>
       ) : null}
-      <Datetime
-        className='rdtPicker-sealog'
-        {...input}
-        utc={true}
-        value={input.value ? moment.utc(input.value).format(dateFormat + ' ' + timeFormat) : null}
-        dateFormat={dateFormat}
-        timeFormat={timeFormat}
-        selected={input.value ? moment.utc(input.value) : null}
-        inputProps={{ disabled }}
-        renderInput={(props) => {
-          return <input {...props} value={input.value ? props.value : ''} />
-        }}
-      />
+      <DateTimeInput input={input} dateFormat={dateFormat} timeFormat={timeFormat} disabled={disabled} />
       {error ? (
         <div className={'w-100 mt-1 text-danger'} style={{ fontSize: '.7rem' }}>
           {error}
@@ -312,7 +346,7 @@ export const renderCheckboxGroup = ({
         id={`${label}.${index}`}
         value={option.value}
         checked={input.value.indexOf(option.value) !== -1}
-        disabled={disabled}
+        disabled={disabled || option.disabled}
         inline={inline}
         onChange={(event) => {
           const newValue = [...input.value]

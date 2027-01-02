@@ -6,7 +6,7 @@ import { Button, Card, Form, Row } from 'react-bootstrap'
 import PropTypes from 'prop-types'
 import { renderAlert, renderCheckboxGroup, renderMessage, renderSwitch, renderTextField, revalidateForm } from './form_elements'
 import * as mapDispatchToProps from '../actions'
-import { standardUserRoleOptions, systemUserRoleOptions } from '../user_role_options'
+import { managedRoles, standardUserRoleOptions, systemUserRoleOptions } from '../user_role_options'
 
 class UserForm extends Component {
   componentDidMount() {
@@ -72,7 +72,8 @@ class UserForm extends Component {
     if (this.props.roles && (this.props.roles.includes('admin') || this.props.roles.includes('cruise_manager'))) {
       let userRoleOptions = this.props.roles.includes('admin')
         ? systemUserRoleOptions.concat(standardUserRoleOptions)
-        : standardUserRoleOptions
+        : standardUserRoleOptions.map((option) => ({ ...option, disabled: !managedRoles.includes(option.value) }))
+      const namesLocked = !this.props.roles.includes('admin') && !!this.props.user.id && this.props.profile.id !== this.props.user.id
 
       return (
         <Card className='border-secondary'>
@@ -80,8 +81,8 @@ class UserForm extends Component {
           <Card.Body>
             <Form onSubmit={handleSubmit(this.handleFormSubmit.bind(this))}>
               <Row>
-                <Field name='username' component={renderTextField} label='Username' required={true} sm={6} lg={6} />
-                <Field name='fullname' component={renderTextField} label='Full Name' required={true} sm={6} lg={6} />
+                <Field name='username' component={renderTextField} label='Username' required={true} disabled={namesLocked} sm={6} lg={6} />
+                <Field name='fullname' component={renderTextField} label='Full Name' required={true} disabled={namesLocked} sm={6} lg={6} />
               </Row>
               <Row>
                 <Field
@@ -100,7 +101,7 @@ class UserForm extends Component {
                 {this.props.roles.includes('admin') ? (
                   <Field name='system_user' label='System User' component={renderSwitch} sm={6} lg={6} />
                 ) : null}
-                {this.props.profile.id !== this.props.user.id ? (
+                {this.props.roles.includes('admin') && this.props.profile.id !== this.props.user.id ? (
                   <Field name='disabled' label='User Disabled' component={renderSwitch} sm={6} lg={6} />
                 ) : null}
               </Row>

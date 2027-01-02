@@ -1,9 +1,10 @@
 import React, { Component } from 'react'
 import { compose } from 'redux'
 import { connect } from 'react-redux'
-import { reduxForm, Field, change } from 'redux-form'
+import { reduxForm, Field, change, getFormValues, updateSyncWarnings } from 'redux-form'
 import { Button, Card, Form, Row } from 'react-bootstrap'
 import {
+  isValidDate,
   renderAlert,
   renderDateTimePicker,
   renderMessage,
@@ -18,8 +19,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { FilePond } from 'react-filepond'
 import CopyLoweringToClipboard from './copy_lowering_to_clipboard'
 import { authorizationHeader, handle_lowering_file_delete, handle_lowering_file_download, LOWERING_ROUTE } from '../api'
-import { API_ROOT_URL, LOWERING_ID_PLACEHOLDER, LOWERING_ID_REGEX } from '../client_settings'
+import { API_ROOT_URL } from '../client_settings'
 import { _Lowering_, _lowering_ } from '../vocab'
+import { renderIdNote, withRecordId } from './with_record_id'
 import * as mapDispatchToProps from '../actions'
 
 const timeFormat = 'HH:mm'
@@ -48,6 +50,9 @@ class LoweringForm extends Component {
   componentDidUpdate(prevProps) {
     if (prevProps.lowering.id !== this.props.lowering.id) {
       revalidateForm(this.props, validate, warn)
+    } else if (prevProps.idCheck !== this.props.idCheck) {
+      // redux-form re-runs warn only when values change
+      this.props.dispatch(updateSyncWarnings('editLowering', warn(this.props.formValues, this.props)))
     }
   }
 
@@ -84,6 +89,15 @@ class LoweringForm extends Component {
     }
 
     formProps.lowering_additional_meta.lowering_files = this.pond.getFiles().map((file) => file.serverId)
+
+    // Only admins can change these, and the server refuses an update that does. The metadata is
+    // sent whole, as older servers replace it with what they are sent
+    if (!this.props.roles.includes('admin')) {
+      delete formProps.lowering_id
+      delete formProps.start_ts
+      delete formProps.stop_ts
+      delete formProps.lowering_hidden
+    }
 
     if (formProps.id) {
       this.props.updateLowering(formProps)
@@ -142,7 +156,7 @@ class LoweringForm extends Component {
                   name='lowering_id'
                   component={renderTextField}
                   label={`${_Lowering_} ID`}
-                  placeholder={LOWERING_ID_PLACEHOLDER ? LOWERING_ID_PLACEHOLDER : 'i.e. ROV-0042'}
+                  placeholder={this.props.idCheck.placeholder || 'i.e. ROV-0042'}
                   required={true}
                   disabled={not_admin}
                   sm={6}
@@ -157,6 +171,7 @@ class LoweringForm extends Component {
                   lg={6}
                 />
               </Row>
+              {renderIdNote(this.props.idCheck)}
               <Row>
                 <Field
                   name='lowering_additional_meta.lowering_description'
@@ -221,7 +236,7 @@ class LoweringForm extends Component {
               {renderAlert(this.props.errorMessage)}
               {renderMessage(this.props.message)}
               <div className='mt-4'>
-                {this.props.lowering.id ? (
+                {this.props.lowering.id && !not_admin ? (
                   <Button variant='outline-warning' size='sm' onClick={this.handleSetLoweringStatsModal}>
                     Milestones
                   </Button>
@@ -259,8 +274,10 @@ LoweringForm.propTypes = {
   lowerings: PropTypes.array,
   dispatch: PropTypes.func.isRequired,
   errorMessage: PropTypes.string.isRequired,
+  formValues: PropTypes.object.isRequired,
   handleFormSubmit: PropTypes.func.isRequired,
   handleSubmit: PropTypes.func.isRequired,
+  idCheck: PropTypes.object.isRequired,
   initLowering: PropTypes.func.isRequired,
   leaveLoweringForm: PropTypes.func.isRequired,
   message: PropTypes.string.isRequired,
@@ -284,13 +301,13 @@ const validate = (formProps) => {
 
   if (formProps.start_ts === '') {
     errors.start_ts = 'Required'
-  } else if (!moment.utc(formProps.start_ts).isValid()) {
+  } else if (!isValidDate(formProps.start_ts)) {
     errors.start_ts = 'Invalid timestamp'
   }
 
   if (formProps.stop_ts === '') {
     errors.stop_ts = 'Required'
-  } else if (!moment.utc(formProps.stop_ts).isValid()) {
+  } else if (!isValidDate(formProps.stop_ts)) {
     errors.stop_ts = 'Invalid timestamp'
   }
 
@@ -311,8 +328,8 @@ const warn = (formProps, props) => {
     (props.lowerings || []).some((other) => other.lowering_id === formProps.lowering_id && other.id !== props.lowering.id)
   ) {
     warnings.lowering_id = `A ${_lowering_} with this ID already exists`
-  } else if (formProps.lowering_id && LOWERING_ID_REGEX && !formProps.lowering_id.match(LOWERING_ID_REGEX)) {
-    warnings.lowering_id = 'Non-standard ID'
+  } else if (props.idCheck.warn(formProps.lowering_id)) {
+    warnings.lowering_id = props.idCheck.warn(formProps.lowering_id)
   }
 
   return warnings
@@ -328,6 +345,7 @@ const mapStateToProps = (state) => {
     errorMessage: state.lowering.lowering_error,
     message: state.lowering.lowering_message,
     initialValues,
+    formValues: getFormValues('editLowering')(state) || initialValues,
     lowering: state.lowering.lowering,
     lowerings: state.lowering.lowerings,
     roles: state.user.profile.roles
@@ -335,6 +353,7 @@ const mapStateToProps = (state) => {
 }
 
 export default compose(
+  (Form) => withRecordId(Form, { form: 'editLowering', name: 'lowering_id', record: (state) => state.lowering.lowering }),
   connect(mapStateToProps, mapDispatchToProps),
   reduxForm({
     form: 'editLowering',
