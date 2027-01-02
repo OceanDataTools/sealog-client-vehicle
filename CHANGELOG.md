@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Release together with sealog-server 2.8.0, which fixes serious security problems. Earlier clients get no live updates from it. This version also works with sealog-server 2.6.0 or later.
 
 ### Added
-- **Conventions page** (System Management → Conventions, admins): set what new cruise and lowering IDs follow, and patterns for values in events. They are kept on the server, so they apply to every client. Patterns only warn: anything can still be saved. "How to write a pattern" opens a short guide. Needs sealog-server 2.8.0
+- **Conventions page** (System Management → Conventions, admins): set what new cruise and lowering IDs follow, and patterns for values in events. They are kept on the server, so they apply to every client. Patterns only warn: anything can still be saved. The edit dialog has a short guide to writing one. Needs sealog-server 2.8.0
 - **New cruises and lowerings can take their IDs from a sequence.** The form fills in the next ID, which can still be edited, and warns when a typed one skips numbers. Lowerings can be numbered across all cruises or start again in each
 - **Text options in event templates can be checked against a pattern** ("Check against"). The logging dialog warns about values that don't match, with the pattern's hint and example
 
