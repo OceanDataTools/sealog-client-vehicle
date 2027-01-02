@@ -898,6 +898,102 @@ export const get_sequence_next = async (name, ts) => {
     })
 }
 
+// The ID conventions (sealog-server lib/id_conventions.js); none on servers before 2.8.0
+export const get_id_conventions = async () => {
+  return await axios
+    .get(`${API_ROOT_URL}/api/v1/id_conventions`, authorizationHeader())
+    .then((response) => {
+      return response.data
+    })
+    .catch((error) => {
+      _errorNot404(error)
+      return []
+    })
+}
+
+export const create_id_convention = async (payload) => {
+  return await axios
+    .post(`${API_ROOT_URL}/api/v1/id_conventions`, payload, authorizationHeader())
+    .then((response) => {
+      return { success: true, data: response.data }
+    })
+    .catch((error) => {
+      _errorNot400(error)
+      return { error }
+    })
+}
+
+export const update_id_convention = async (name, payload) => {
+  return await axios
+    .patch(`${API_ROOT_URL}/api/v1/id_conventions/${encodeURIComponent(name)}`, payload, authorizationHeader())
+    .then(() => {
+      return { success: true }
+    })
+    .catch((error) => {
+      _errorNot400(error)
+      return { error }
+    })
+}
+
+export const delete_id_convention = async (name) => {
+  return await axios
+    .delete(`${API_ROOT_URL}/api/v1/id_conventions/${encodeURIComponent(name)}`, authorizationHeader())
+    .then(() => {
+      return { success: true }
+    })
+    .catch((error) => {
+      _errorNot400(error)
+      return { error }
+    })
+}
+
+// Download the ID conventions as a .json file
+export const export_id_conventions = async () => {
+  return await axios
+    .get(`${API_ROOT_URL}/api/v1/id_conventions/export`, authorizationHeader())
+    .then((response) => {
+      FileDownload(JSON.stringify(response.data, null, 2), `sealog_id_conventions_${moment.utc().format('YYYYMMDD')}.json`)
+      return { success: true }
+    })
+    .catch((error) => {
+      _errorNot401(error)
+      return { error }
+    })
+}
+
+// Import ID conventions from a .json file: { created, updated }
+export const import_id_conventions = async (file) => {
+  let definitions
+  try {
+    definitions = JSON.parse(await file.text())
+  } catch (err) {
+    return { error: { message: `${file.name} isn't JSON` } }
+  }
+
+  return await axios
+    .post(`${API_ROOT_URL}/api/v1/id_conventions/import`, definitions, authorizationHeader())
+    .then((response) => {
+      return { success: true, data: response.data }
+    })
+    .catch((error) => {
+      _errorNot400(error)
+      return { error }
+    })
+}
+
+// The ID a new cruise or lowering (name: cruise_id or lowering_id) starting
+// at ts would be suggested, like get_sequence_next
+export const get_next_record_id = async (name, ts) => {
+  return await axios
+    .get(`${API_ROOT_URL}/api/v1/id_conventions/${name}/next`, { ...authorizationHeader(), params: { ts } })
+    .then((response) => {
+      return { data: response.data }
+    })
+    .catch((error) => {
+      return { error: sequencePreviewError(error) }
+    })
+}
+
 // Vocabularies
 export const get_vocabularies = async () => {
   return await axios

@@ -634,6 +634,12 @@ export const gotoProfile = () => {
   }
 }
 
+export const gotoIdConventions = () => {
+  return (dispatch) => {
+    return dispatch(push(`/id_conventions`))
+  }
+}
+
 export const gotoSequences = () => {
   return (dispatch) => {
     return dispatch(push(`/sequences`))

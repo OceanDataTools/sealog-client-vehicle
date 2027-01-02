@@ -71,6 +71,12 @@ class Header extends Component {
     }
   }
 
+  renderIdConventionOptions() {
+    if (this.props.roles.includes('admin')) {
+      return <NavDropdown.Item onClick={this.props.gotoIdConventions}>ID Conventions</NavDropdown.Item>
+    }
+  }
+
   renderVocabularyOptions() {
     if (!DISABLE_EVENT_LOGGING && this.props.roles.some((item) => ['admin', 'cruise_manager', 'template_manager'].includes(item))) {
       return <NavDropdown.Item onClick={this.props.gotoVocabularies}>Vocabularies</NavDropdown.Item>
@@ -114,6 +120,7 @@ class Header extends Component {
           {this.renderEventTemplateOptions()}
           {this.renderVocabularyOptions()}
           {this.renderSequenceOptions()}
+          {this.renderIdConventionOptions()}
           {this.renderTaskOptions()}
           {this.renderUserOptions()}
           {this.renderToggleASNAP()}
@@ -187,6 +194,7 @@ Header.propTypes = {
   gotoEventManagement: PropTypes.func.isRequired,
   gotoEventTemplates: PropTypes.func.isRequired,
   gotoHome: PropTypes.func.isRequired,
+  gotoIdConventions: PropTypes.func.isRequired,
   gotoLowerings: PropTypes.func.isRequired,
   gotoProfile: PropTypes.func.isRequired,
   gotoTasks: PropTypes.func.isRequired,

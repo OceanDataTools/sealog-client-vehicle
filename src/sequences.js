@@ -76,3 +76,46 @@ export const matchesFormat = (id, format) => {
   const found = new RegExp(`^${pattern}$`).exec(id)
   return Boolean(found) && paddedLike(found[1], counterWidth(format))
 }
+
+// The counter digits of an ID typed in a sequence's format, read with the
+// prefix and suffix of the next ID's preview; null if it isn't in the format
+const typedDigits = (value, hint) => {
+  const { prefix, suffix } = hint
+  if (!value.startsWith(prefix) || !value.endsWith(suffix) || value.length <= prefix.length + suffix.length) {
+    return null
+  }
+
+  const digits = value.slice(prefix.length, value.length - suffix.length)
+  return /^\d+$/.test(digits) ? digits : null
+}
+
+// An ID with the preview's prefix, suffix and zero padding
+const idWithNumber = (n, hint) => {
+  const digits = hint.id.slice(hint.prefix.length, hint.id.length - hint.suffix.length)
+  const width = digits.startsWith('0') ? digits.length : 0
+  return `${hint.prefix}${String(n).padStart(width, '0')}${hint.suffix}`
+}
+
+export const nonStandardId = (next) => (next.id ? `Non-standard ID (e.g. ${next.id})` : 'Non-standard ID')
+
+// The warning for an ID typed instead of the next one of a sequence (next: its
+// preview, format: the sequence's, if known): one that isn't in the format, or
+// that skips numbers (how: what won't happen to them)
+export const nextIdWarning = (value, next, format, how) => {
+  if (!value || value === next.id) {
+    return undefined
+  }
+
+  const digits = typedDigits(value, next)
+  if (digits === null || (format !== undefined && !paddedLike(digits, counterWidth(format)))) {
+    return nonStandardId(next)
+  }
+
+  const n = Number(digits)
+  if (n <= next.n) {
+    return undefined
+  }
+
+  const skipped = n - 1 === next.n ? idWithNumber(next.n, next) : `${idWithNumber(next.n, next)} to ${idWithNumber(n - 1, next)}`
+  return `Skips ${skipped}, which won't be ${how}`
+}
