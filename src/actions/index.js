@@ -362,27 +362,28 @@ export const createUserSuccess = (message) => {
   }
 }
 
-// Deletes them one by one. Returns an error if some couldn't be.
-const deleteEach = async (records, deleteOne) => {
+// Deletes them one by one. Returns an error if some couldn't be. onProgress gets the number done so far.
+const deleteEach = async (records, deleteOne, onProgress = () => {}) => {
   let failed = 0
-  for (const { id } of records) {
+  for (const [index, { id }] of records.entries()) {
     const response = await deleteOne(id)
     failed += response.success ? 0 : 1
+    onProgress(index + 1)
   }
   return failed ? { error: `${failed} of ${records.length} could not be deleted.` } : {}
 }
 
-// Deletes these templates, but never a system template
-export const deleteAllEventTemplates = (event_templates) => {
+// Deletes these templates, also system templates
+export const deleteEventTemplates = (event_templates, onProgress) => {
   return async (dispatch) => {
-    const result = await deleteEach(
-      event_templates.filter(({ system_template }) => !system_template),
-      delete_event_template
-    )
+    const result = await deleteEach(event_templates, delete_event_template, onProgress)
     await dispatch(fetchEventTemplates())
     return result
   }
 }
+
+// Deletes these templates, but never a system template
+export const deleteAllEventTemplates = (event_templates) => deleteEventTemplates(event_templates.filter(({ system_template }) => !system_template))
 
 // Deletes these users, but never a system user or the one logged in
 export const deleteAllNonSystemUsers = (users) => {

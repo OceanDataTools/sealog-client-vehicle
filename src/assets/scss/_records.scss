@@ -113,13 +113,35 @@
   .sequence-rows .record-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr); }
   .sequence-rows .wide-column { display: none; }
 }
-// The color of a template's button
+// Lists with records to select. The checkbox lies over the row, as a button can't contain it.
+.record-selection { padding: .2rem $gap; font-size: .875rem; border-bottom: 1px solid $hairline; }
+.record-group .form-check { display: inline-block; min-height: 0; margin: 0 0 0 1rem; .form-check-input { margin-top: .25em; } }
+.selectable {
+  .record-columns,
+  .record-row { padding-left: 2rem; }
+  .record-row.selected:not(.active) { background: rgba($warning, .1); }
+}
+.selectable-row { position: relative; }
+.record-check {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  width: 2rem;
+  padding-left: $gap;
+  cursor: pointer;
+
+  .form-check-input { margin: 0; }
+}
+// The color of a template's button, as a narrow bar because a square looks like a checkbox
 .color-swatch {
   display: inline-block;
-  width: .8rem;
-  height: .8rem;
+  width: 5px;
+  height: 1rem;
   margin-right: .25rem;
-  vertical-align: -.1rem;
+  vertical-align: -.15rem;
   background: var(--bs-btn-bg);
   border: 1px solid var(--bs-btn-border-color);
   border-radius: $radius;
@@ -230,7 +252,8 @@
     .text-muted { color: $gray-500 !important; }
   }
 }
-.term-selection {
+.term-selection,
+.record-selection {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

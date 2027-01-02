@@ -8,7 +8,7 @@ import { errorReason, groupByReason } from '../import_reasons'
 const NO_COUNTS = { total: 0, imported: 0, skipped: [], errors: [] }
 
 // Returns the records in a file, or throws an error that says what is wrong with it
-const readRecords = async (file) => {
+export const readRecords = async (file) => {
   let records
   try {
     records = JSON.parse(await file.text())

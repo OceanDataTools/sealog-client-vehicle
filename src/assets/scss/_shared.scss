@@ -175,6 +175,27 @@
   .scroll-list { color: $gray-500; }
 }
 
+// The templates of a file, before they are imported
+.import-group { margin-top: $gap; font-size: .875rem; border: 1px solid $hairline; }
+.import-group > .record-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: .3rem $gap; border-top: 0; .form-check { margin: 0; } }
+.import-note { margin-left: auto; }
+.import-row {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 0 $gap;
+  padding: .25rem $gap;
+  border-top: 1px solid $hairline;
+  overflow-wrap: anywhere;
+
+  .form-check { min-height: 0; margin: 0; }
+  .form-select { width: auto; max-width: 100%; margin-top: .2rem; }
+}
+.import-names { padding: .25rem $gap; max-height: 8rem; overflow-y: auto; }
+.import-details,
+.import-names { color: $gray-400; }
+.import-blocked .import-row { grid-template-columns: 0 minmax(0, 1fr) minmax(0, 1.4fr); gap: 0; }
+.import-warning { margin-right: auto; font-size: .875rem; }
+
 // Login pages
 .login-card { width: 15rem; min-width: 15rem; }
 .login-image { width: 250px; }

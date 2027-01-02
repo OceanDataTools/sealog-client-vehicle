@@ -455,6 +455,38 @@ export const get_event_templates = async (queryDict = {}, id = null) => {
     })
 }
 
+// What event templates can depend on or clash with here: the templates, the sequence names, and the term
+// IDs of these vocabularies, also of hidden and deprecated terms. Those that aren't installed are left out.
+export const get_template_requirements = async (collections) => {
+  const get = async (path, params) => (await axios.get(`${API_ROOT_URL}/api/v1/${path}`, { ...authorizationHeader(), params })).data
+  // The server replies 404 if there are none
+  const list = (path) =>
+    get(path).catch((error) => {
+      if (error.response && error.response.status === 404) {
+        return []
+      }
+      throw error
+    })
+
+  try {
+    const [templates, sequences, vocabularies] = await Promise.all([list('event_templates'), list('sequences'), list('vocabularies')])
+    const installed = vocabularies.map(({ collection }) => collection).filter((collection) => collections.includes(collection))
+    const terms = await Promise.all(
+      installed.map((collection) => get(`vocabularies/${collection}/terms`, { include_hidden: true, include_deprecated: true }))
+    )
+    return {
+      success: true,
+      data: {
+        templates,
+        sequences: new Set(sequences.map(({ name }) => name)),
+        terms: new Map(installed.map((collection, index) => [collection, new Set(terms[index].map(({ id }) => id))]))
+      }
+    }
+  } catch (error) {
+    return { error }
+  }
+}
+
 export const update_event_template = async (payload, id) => {
   return await axios
     .patch(`${API_ROOT_URL}/api/v1/event_templates/${id}`, payload, authorizationHeader())

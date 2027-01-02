@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Bounding box** of a lowering can be changed on a map, and **milestones** on the depth profile
 - **Test button** for event templates that are new or have unsaved changes
 - **Sequences**: the list shows each sequence's next ID, buttons add the pieces of the format, and the form lists the event templates that use it. Setting a number that was already issued asks first
+- **Event templates: select several** to download them, or as an admin to delete them
+- **Event template imports** list the templates of the file first: new, different from the one here, the same, or not importable and why, such as a vocabulary that isn't installed. Different ones can be overwritten
 - **Import dialogs** explain what they do, can be stopped, and list the skipped and failed records with the reason
 - **Warning before leaving** a form with unsaved changes
 - **Readable links**: replay and gallery links use the lowering ID, e.g. `/review_replay/CHR0001`. Links with a database ID still work (#170)
